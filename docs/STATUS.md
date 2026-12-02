@@ -8,7 +8,7 @@
 - [x] Licences checked, `THIRD_PARTY_NOTICES.md`
 - [x] `docs/upstream-notes.md` with the override list (O1–O28)
 
-## Phase 1: one cluster through the hub, identical to stock — done except owner items
+## Phase 1: one cluster through the hub, identical to stock — done
 
 Done (tested):
 - [x] Hub and mock copied in and renamed; live events, prefs, remote migration dropped
@@ -32,12 +32,10 @@ Done (tested):
       console user for tokens
 
 Open in Phase 1:
-- [ ] Ticket-login checks on the real cluster (node shell, TFA, a few writes): the owner allowed
-      any change on the demo cluster (2026-12-02). Plan: create a PVE test user (
-      Administrator on `/`, generated password in a git-ignored file under `data/`,
-      noted in `CLAUDE.local.md`) with the API token, log in to it through the dev-real hub
-      (port 18081) in the browser, check node shell, CT/VM consoles, TFA (add a TOTP to the test
-      user), then continue. Do this first after the compact, then Phase 2.
+- [x] Ticket-login checks on the real cluster (2026-12-02, PVE test user with Administrator on `/`,
+      password login through the hub's stock login path): node shell, VM start/stop, noVNC VM console,
+      CT console in the popup page, TFA (TOTP) two-step login through the hub; browser console clean
+      (except Chrome's blocked `beforeunload` prompt when reloading with a terminal open, stock)
 - [ ] Per-cluster consent text (stock shows datacenter.cfg `consent-text` before login): not
       readable without a login; proposal: a per-cluster consent text in the hub's cluster settings
       (Phase 4)
