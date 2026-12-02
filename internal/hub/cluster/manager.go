@@ -33,9 +33,6 @@ type Options struct {
 	Log  *slog.Logger
 	// SkipDuration overrides pve.DefaultSkipDuration (tests).
 	SkipDuration time.Duration
-	// RemoteWatchInterval is how often a remote migration task is checked before its
-	// temporary token is removed (default 10 s; tests).
-	RemoteWatchInterval time.Duration
 }
 
 // Manager owns one pve.Client per registered cluster.
@@ -55,6 +52,9 @@ type Manager struct {
 
 	flightMu sync.Mutex
 	flights  map[credKey]*flight
+
+	infoMu sync.Mutex
+	info   map[credKey]LoginInfo
 }
 
 type credKey struct {
@@ -73,6 +73,7 @@ func New(ctx context.Context, st *store.Store, opts Options) (*Manager, error) {
 		tfa:     map[credKey]*pendingTFA{},
 		openid:  map[string]*OpenIDFlow{},
 		flights: map[credKey]*flight{},
+		info:    map[credKey]LoginInfo{},
 	}
 	if m.now == nil {
 		m.now = time.Now

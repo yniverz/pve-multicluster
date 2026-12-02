@@ -32,6 +32,7 @@ type LoginOutcome struct {
 	Credential *Credential                // set on success
 	NeedTFA    bool                       // a second factor is required
 	Challenge  map[string]json.RawMessage // the offered factors
+	Info       LoginInfo                  // set on success
 }
 
 // Login performs a PVE ticket login for the user. If PVE requires a second
@@ -99,8 +100,11 @@ func (m *Manager) finishLogin(ctx context.Context, client *pve.Client, userID in
 	if err != nil {
 		return LoginOutcome{}, err
 	}
+	info := LoginInfo{Username: res.Username, Cap: res.Cap, ClusterName: res.ClusterName}
+	m.setLoginInfo(userID, clusterID, info)
 	m.refreshVersion(ctx, client, c)
-	return LoginOutcome{Credential: &c}, nil
+	info, _ = m.cachedLoginInfo(userID, clusterID)
+	return LoginOutcome{Credential: &c, Info: info}, nil
 }
 
 // filterChallenge keeps the factor types the hub supports.

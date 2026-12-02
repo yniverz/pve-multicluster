@@ -19,6 +19,11 @@ type LoginResult struct {
 	// challenge object (keys such as totp, recovery, webauthn, yubico).
 	NeedTFA   bool
 	Challenge map[string]json.RawMessage
+	// Cap is PVE's capability summary for the user (the "cap" object the stock UI keeps as
+	// GuiCap), ClusterName the cluster's name ('' for a standalone node). Both are missing on a
+	// half (second-factor) ticket.
+	Cap         json.RawMessage
+	ClusterName string
 }
 
 // flexBool decodes PVE booleans, which arrive as 0/1 or true/false.
@@ -35,10 +40,12 @@ func (b *flexBool) UnmarshalJSON(data []byte) error {
 }
 
 type ticketResponse struct {
-	Username string   `json:"username"`
-	Ticket   string   `json:"ticket"`
-	CSRF     string   `json:"CSRFPreventionToken"`
-	NeedTFA  flexBool `json:"NeedTFA"`
+	Username    string          `json:"username"`
+	Ticket      string          `json:"ticket"`
+	CSRF        string          `json:"CSRFPreventionToken"`
+	NeedTFA     flexBool        `json:"NeedTFA"`
+	Cap         json.RawMessage `json:"cap"`
+	ClusterName string          `json:"clustername"`
 }
 
 // Login performs the first step of a ticket login. realm may be empty if
@@ -88,7 +95,8 @@ func (c *Client) ticket(ctx context.Context, form url.Values) (*LoginResult, err
 	if tr.Ticket == "" {
 		return nil, errors.New("pve: login response has no ticket")
 	}
-	res := &LoginResult{Username: tr.Username, Ticket: Ticket{Ticket: tr.Ticket, CSRF: tr.CSRF}, NeedTFA: bool(tr.NeedTFA)}
+	res := &LoginResult{Username: tr.Username, Ticket: Ticket{Ticket: tr.Ticket, CSRF: tr.CSRF}, NeedTFA: bool(tr.NeedTFA),
+		Cap: tr.Cap, ClusterName: tr.ClusterName}
 	if res.NeedTFA || strings.Contains(tr.Ticket, "!tfa!") {
 		ch, err := ParseTFAChallenge(tr.Ticket)
 		if err != nil {
@@ -158,5 +166,5 @@ func (c *Client) OpenIDLogin(ctx context.Context, code, state, redirect string) 
 	if tr.Ticket == "" || tr.Username == "" || strings.Contains(tr.Ticket, "!tfa!") {
 		return nil, errors.New("pve: OpenID login response has no usable ticket")
 	}
-	return &LoginResult{Username: tr.Username, Ticket: Ticket{Ticket: tr.Ticket, CSRF: tr.CSRF}}, nil
+	return &LoginResult{Username: tr.Username, Ticket: Ticket{Ticket: tr.Ticket, CSRF: tr.CSRF}, Cap: tr.Cap, ClusterName: tr.ClusterName}, nil
 }

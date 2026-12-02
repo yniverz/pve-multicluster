@@ -111,6 +111,7 @@ func (m *Manager) Invalidate(ctx context.Context, c Credential) {
 	if err := m.store.DeleteCredentialIssuedAt(ctx, c.UserID, c.ClusterID, c.IssuedAt); err != nil {
 		m.log.Error("dropping refused ticket", "err", err)
 	}
+	m.dropLoginInfo(c.UserID, c.ClusterID)
 }
 
 // Forget removes the user's credential for a cluster.
@@ -118,6 +119,7 @@ func (m *Manager) Forget(ctx context.Context, userID int64, clusterID string) er
 	m.tfaMu.Lock()
 	delete(m.tfa, credKey{userID, clusterID})
 	m.tfaMu.Unlock()
+	m.dropLoginInfo(userID, clusterID)
 	return m.store.DeleteCredential(ctx, userID, clusterID)
 }
 

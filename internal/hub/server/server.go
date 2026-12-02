@@ -159,6 +159,7 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("POST /hub/api/clusters/{id}/login/tfa", s.authed(s.handleClusterTFA))
 	mux.Handle("POST /hub/api/clusters/{id}/token", s.authed(s.handleClusterToken))
 	mux.Handle("POST /hub/api/clusters/{id}/version", s.authed(s.handleClusterVersion))
+	mux.Handle("GET /hub/api/clusters/{id}/login-info", s.authed(s.handleLoginInfo))
 	mux.Handle("DELETE /hub/api/clusters/{id}/credentials", s.authed(s.handleForgetCredential))
 	mux.Handle("POST /hub/api/clusters/{id}/login/openid/start", s.authed(s.handleOpenIDStart))
 	mux.HandleFunc("GET "+openIDCallbackPath, s.handleOpenIDCallback)
@@ -169,7 +170,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("/hub", notFound)
 
 	// PVE proxy, any method.
-	mux.Handle("/c/", s.authed(s.proxy.ServeHTTP))
+	mux.Handle("/c/", s.authed(s.handleClusterAPI))
 	mux.HandleFunc("/c", notFound)
 
 	// Console pages: the stock noVNC / xterm.js pages for one cluster.

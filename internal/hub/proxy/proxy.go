@@ -118,12 +118,21 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cred, err := h.clusters.Credential(r.Context(), cur.User.ID, t.Cluster)
+	if errors.Is(err, cluster.ErrNoCredential) && anonymous(r.Method, t) {
+		err = nil // sent without credentials, as the stock login window does
+	}
 	if err != nil {
 		httpx.WriteError(w, cluster.HTTPError(err))
 		return
 	}
 	st := &requestState{client: client, cred: cred, target: t, remote: r.RemoteAddr}
 	h.rp.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), stateKey{}, st)))
+}
+
+// anonymous reports whether a request may go to PVE without credentials: the realm list the
+// login window loads before anyone is logged in (PVE answers it without authentication).
+func anonymous(method string, t Target) bool {
+	return method == http.MethodGet && strings.TrimSuffix(strings.TrimPrefix(t.Path, "/api2/"+t.Format), "/") == "/access/domains"
 }
 
 func (h *Handler) rewrite(pr *httputil.ProxyRequest) {
@@ -143,7 +152,9 @@ func (h *Handler) rewrite(pr *httputil.ProxyRequest) {
 	if _, ok := hdr["User-Agent"]; !ok {
 		hdr["User-Agent"] = []string{""} // do not add Go's default
 	}
-	st.cred.Auth.Apply(hdr, pve.IsWrite(out.Method))
+	if st.cred.Auth != nil {
+		st.cred.Auth.Apply(hdr, pve.IsWrite(out.Method))
+	}
 	out.Header = hdr
 }
 

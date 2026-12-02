@@ -229,21 +229,21 @@ func (f *Fake) handleTicket(w http.ResponseWriter, r *http.Request) {
 		want := f.totp[user]
 		ok := pass == "totp:"+want || (f.yubico[user] != "" && pass == "yubico:"+f.yubico[user])
 		if !strings.HasPrefix(ch, "PVE:!tfa!") || !strings.Contains(ch, url.PathEscape(user)) || !ok {
-			http.Error(w, "authentication failure", http.StatusUnauthorized)
+			authFailure(w)
 			return
 		}
 		t, c := f.newTicket(user)
-		writeData(w, map[string]string{"username": user, "ticket": t, "CSRFPreventionToken": c})
+		writeData(w, loginAnswer(user, t, c))
 		return
 	}
 	// Renewal: the password is a valid ticket of the same user.
 	if owner, ok := f.tickets[pass]; ok && owner == user {
 		t, c := f.newTicket(user)
-		writeData(w, map[string]string{"username": user, "ticket": t, "CSRFPreventionToken": c})
+		writeData(w, loginAnswer(user, t, c))
 		return
 	}
 	if want, ok := f.users[user]; !ok || want != pass {
-		http.Error(w, "authentication failure", http.StatusUnauthorized)
+		authFailure(w)
 		return
 	}
 	if _, ok := f.totp[user]; ok {
@@ -253,7 +253,14 @@ func (f *Fake) handleTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	t, c := f.newTicket(user)
-	writeData(w, map[string]string{"username": user, "ticket": t, "CSRFPreventionToken": c})
+	writeData(w, loginAnswer(user, t, c))
+}
+
+// loginAnswer is PVE's answer to a successful ticket login, with the capability summary and
+// cluster name the stock UI keeps.
+func loginAnswer(user, ticket, csrf string) map[string]any {
+	return map[string]any{"username": user, "ticket": ticket, "CSRFPreventionToken": csrf, "clustername": "lab",
+		"cap": map[string]any{"vms": map[string]int{"VM.Allocate": 1}, "dc": map[string]int{"Sys.Audit": 1}}}
 }
 
 func writeData(w http.ResponseWriter, v any) {
@@ -288,10 +295,17 @@ func (f *Fake) EnableOpenID(realm, user string) {
 		redirect, ok := states[st]
 		delete(states, st)
 		if !ok || redirect != r.PostForm.Get("redirect-url") || r.PostForm.Get("code") != "good-code" {
-			http.Error(w, "authentication failure", http.StatusUnauthorized)
+			authFailure(w)
 			return
 		}
 		t, c := f.newTicket(user)
-		writeData(w, map[string]string{"username": user, "ticket": t, "CSRFPreventionToken": c})
+		writeData(w, loginAnswer(user, t, c))
 	})
+}
+
+// authFailure answers as PVE refuses a login: 401 with the message in a JSON body.
+func authFailure(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/json;charset=UTF-8")
+	w.WriteHeader(http.StatusUnauthorized)
+	_ = json.NewEncoder(w).Encode(map[string]any{"data": nil, "message": "authentication failure\n"})
 }

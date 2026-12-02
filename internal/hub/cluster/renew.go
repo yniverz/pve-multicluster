@@ -68,7 +68,12 @@ func (m *Manager) doRenew(ctx context.Context, c Credential) (Credential, error)
 		m.log.Warn("ticket renewal failed, keeping ticket", "user", c.UserID, "cluster", c.ClusterID, "err", err)
 		return c, nil
 	}
-	return m.put(ctx, c.UserID, c.ClusterID, ModeTicket, res.Username, res.Ticket)
+	nc, err := m.put(ctx, c.UserID, c.ClusterID, ModeTicket, res.Username, res.Ticket)
+	if err != nil {
+		return Credential{}, err
+	}
+	m.setLoginInfo(c.UserID, c.ClusterID, LoginInfo{Username: res.Username, Cap: res.Cap, ClusterName: res.ClusterName})
+	return nc, nil
 }
 
 // RenewDue renews every ticket that is at least RenewAfter old.
