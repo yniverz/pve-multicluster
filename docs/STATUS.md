@@ -23,14 +23,21 @@ Done (tested):
 - [x] E2E (`e2e/`): hub login, stock login, TFA, logout, sign-out, walk of 140 tabs with clean
       console and every request through `/c/lab/`
 
+- [x] E2E (14 tests): consoles (xterm.js embedded/popup, noVNC VM, node shell), ISO upload, task
+      log download, docs, language and theme, OpenID realm login, edit window, snapshot actions,
+      pool create/remove
+- [x] Hub setup window checked in the browser (mismatch, create, no-datacenter message)
+- [x] Real demo cluster (token login through the hub, `e2e/real.config.ts`): read-only walk of
+      115 tabs clean; CT console works. Found and fixed: caps of token logins, cluster name,
+      console user for tokens
+
 Open in Phase 1:
-- [ ] E2E for consoles (xterm.js embedded/popup, noVNC VM, node shell), ISO upload, task log
-      download, docs link, language and theme switch, OpenID realm login, hub setup window
-- [ ] Check edit dialogs of every family write correctly (walk only opens tabs)
-- [ ] Manual check against the real demo cluster (`CLAUDE.local.md`): add it to the dev hub,
-      tree/summaries/graphs, consoles, TFA, upload; restore what is changed
+- [ ] Ticket-login checks on the real cluster (node shell, TFA) need the root password, which the
+      assistant does not type: the owner checks them by hand, or a dedicated test user is created
 - [ ] Per-cluster consent text (stock shows datacenter.cfg `consent-text` before login): not
-      available without a login; decide (hub setting per cluster in Phase 4?)
+      readable without a login; proposal: a per-cluster consent text in the hub's cluster settings
+      (Phase 4)
+- [ ] Phase 1 wrap-up: docs (README quick start), STATUS, commit
 
 ## Next
 
