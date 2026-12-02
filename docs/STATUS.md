@@ -8,7 +8,7 @@
 - [x] Licences checked, `THIRD_PARTY_NOTICES.md`
 - [x] `docs/upstream-notes.md` with the override list (O1–O28)
 
-## Phase 1: one cluster through the hub, identical to stock — in progress
+## Phase 1: one cluster through the hub, identical to stock — done except owner items
 
 Done (tested):
 - [x] Hub and mock copied in and renamed; live events, prefs, remote migration dropped
@@ -37,9 +37,25 @@ Open in Phase 1:
 - [ ] Per-cluster consent text (stock shows datacenter.cfg `consent-text` before login): not
       readable without a login; proposal: a per-cluster consent text in the hub's cluster settings
       (Phase 4)
-- [ ] Phase 1 wrap-up: docs (README quick start), STATUS, commit
+- [x] Phase 1 wrap-up: README quick start, STATUS, decision log
 
-## Next
+## Next: Phase 2 (multi-cluster core)
 
-Phase 2: the multi-cluster core (registry swapping is already context-based, see
-`docs/upstream-notes.md` design consequences).
+Where to start (see `docs/upstream-notes.md`, override list O20–O28):
+1. Registry is in `web/mc/core.js` (`MC.clusters`, `MC.withCluster`, context getters for
+   `Proxmox.UserName`, `NodeName`, `PVE.ClusterName`, `VersionInfo`, GuiCap). Still missing:
+   per-cluster `PVE.data.ResourceStore` and `PVE.UIOptions` instances (getters returning the
+   context cluster's instance, created from the singletons' classes via `instance.self`).
+2. Component stamping (`mcCluster` from `pveSelNode` / owner chain / context) and the dispatch
+   context for handlers, listeners and controller methods; store proxies stamped at construction.
+3. Multi-root `PVE.tree.ResourceTree` (tree-internal ID prefix `<cluster>|<id>`), per-cluster login
+   state in the tree, unreachable clusters; `rid` state with the cluster.
+4. Per-cluster 401 handling (stock counts 401s globally, `PVE.Workspace` 401 listener), per-cluster
+   logout; non-modal window rules.
+5. A second mock in e2e (`--scenario cluster` on another port, overlapping VMIDs/node names) and a
+   mock request log so tests can assert where every call went.
+
+Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
+A second dev hub with the real demo cluster (token login) runs from `data/dev-real/` on port
+18081 when needed (commands in this session's history: probe each node, `POST /hub/api/clusters`,
+`POST /hub/api/clusters/demo/token` with the token file named in `CLAUDE.local.md`).
