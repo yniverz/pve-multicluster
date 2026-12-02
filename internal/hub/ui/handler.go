@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -72,6 +73,18 @@ func New(opts Options) (*Handler, error) {
 
 // ServeStatic is the handler for StaticPrefixes.
 func (h *Handler) ServeStatic(w http.ResponseWriter, r *http.Request) { h.serveStatic(w, r) }
+
+// Licenses lists the bundled upstream packages whose copyright files /mc/licenses/<name> serves.
+func (h *Handler) Licenses() []string {
+	out := []string{}
+	for name := range h.manifest {
+		if pkg, ok := strings.CutPrefix(name, "copyright/"); ok && !strings.Contains(pkg, "/") {
+			out = append(out, pkg)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
 
 var (
 	langRe  = regexp.MustCompile(`^[a-z]{2,3}(_[A-Z]{2,3})?$`)

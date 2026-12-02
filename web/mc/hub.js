@@ -237,7 +237,12 @@
                         items: ssoButtons,
                     });
                 }
+                // AGPL-3.0 section 13: everyone who uses the hub can get its source
+                me.items.push({ xtype: 'component', itemId: 'mcSource', cls: 'mc-source-link', html: '' });
                 me.callParent();
+                MC.hubCall('GET', '/hub/api/about')
+                    .then((a) => !me.destroyed && me.down('#mcSource').update(MC.sourceLinkHtml(a)))
+                    .catch(() => {});
             },
 
             onLogin: async function () {

@@ -731,6 +731,36 @@
             onHubDone: () => Ext.toast({ html: gettext('Password changed; other sessions were signed out.'), align: 't' }),
         });
 
+        // About: version, licence, source code, bundled packages and their licences.
+        Ext.define('MC.window.About', {
+            extend: 'Ext.window.Window',
+            title: Ext.String.format(gettext('About {0}'), MC.PRODUCT),
+            width: 520,
+            modal: true,
+            bodyPadding: 10,
+            scrollable: true,
+            maxHeight: 500,
+            initComponent: function () {
+                let me = this;
+                me.html = gettext('Loading...');
+                me.callParent();
+                MC.hubCall('GET', '/hub/api/about')
+                    .then((a) => {
+                        let rows = [
+                            `<b>${Ext.htmlEncode(a.name)}</b> ${Ext.htmlEncode(a.version)}`,
+                            MC.sourceLinkHtml(a),
+                            gettext('Not affiliated with or endorsed by Proxmox Server Solutions GmbH. Proxmox VE is a trademark of Proxmox Server Solutions GmbH.'),
+                            `<br><b>${gettext('Bundled packages')}</b>: ` +
+                                (a.notices || [])
+                                    .map((p) => `<a href="/mc/licenses/${encodeURIComponent(p)}" target="_blank" rel="noopener">${Ext.htmlEncode(p)}</a>`)
+                                    .join(', '),
+                        ];
+                        me.update(rows.join('<br>'));
+                    })
+                    .catch(alertError);
+            },
+        });
+
         // The user menu: hub administration (admins) and the own hub password.
         Ext.define(null, {
             override: 'PVE.StdWorkspace',
@@ -760,9 +790,24 @@
                         handler: () => Ext.create('MC.window.HubPassword', { autoShow: true }),
                     });
                 }
+                items.push({
+                    itemId: 'mcAbout',
+                    iconCls: 'fa fa-fw fa-info-circle',
+                    text: gettext('About'),
+                    handler: () => Ext.create('MC.window.About', { autoShow: true }),
+                });
                 menu.insert(pos < 0 ? menu.items.length : pos, items);
             },
         });
+    };
+
+    // "Source code" link (AGPL-3.0 section 13) of the about answer.
+    MC.sourceLinkHtml = function (a) {
+        let url = a && a.sourceURL;
+        if (!url || !/^https?:\/\//.test(url)) {
+            return '';
+        }
+        return `<a href="${Ext.htmlEncode(url)}" target="_blank" rel="noopener noreferrer">${gettext('Source code')}</a> (${Ext.htmlEncode(a.license)})`;
     };
 
     // The startup configuration as rows (no secrets: the hub does not report them).

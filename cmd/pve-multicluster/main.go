@@ -126,7 +126,7 @@ func run(cfg config.Config, log *slog.Logger) error {
 		Store: st, Clusters: clusters, Setup: setup,
 		UI: uiHandler, InsecureDev: cfg.InsecureDev, Log: log,
 		OIDC: sso, ProxyAuth: proxySSO, PasswordLoginOff: !cfg.PasswordLogin, BreakGlassUser: cfg.BreakGlassUser, PublicURL: cfg.PublicURL,
-		TrustedProxies: cfg.TrustedProxies,
+		TrustedProxies: cfg.TrustedProxies, SourceURL: cfg.SourceURL, Version: version,
 	})
 
 	go clusters.RunRenewer(ctx, time.Minute)

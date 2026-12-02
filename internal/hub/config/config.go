@@ -29,6 +29,9 @@ type Config struct {
 	// PublicURL is the hub's external base URL (for the OIDC callback; when set, request
 	// origins must match it).
 	PublicURL string
+	// SourceURL is where the hub's source code is (AGPL-3.0 section 13: the running hub links
+	// to it). Builds of modified versions must point it at their own source.
+	SourceURL string
 	// TrustedProxies are reverse proxies whose X-Forwarded-For names the real client (for rate
 	// limits and the audit log). Empty: the direct peer is the client.
 	TrustedProxies []netip.Prefix
@@ -84,6 +87,9 @@ type ProxyAuth struct {
 // Enabled reports whether proxy sign-in is configured.
 func (p ProxyAuth) Enabled() bool { return p.UserHeader != "" }
 
+// DefaultSourceURL is this project's repository.
+const DefaultSourceURL = "https://github.com/yniverz/pve-multicluster"
+
 // Environment variables. Flags override them.
 const (
 	EnvListen      = "PVEMC_LISTEN"
@@ -97,6 +103,7 @@ const (
 	EnvTLSKey      = "PVEMC_TLS_KEY"
 
 	EnvPublicURL         = "PVEMC_PUBLIC_URL"
+	EnvSourceURL         = "PVEMC_SOURCE_URL"
 	EnvOIDCIssuer        = "PVEMC_OIDC_ISSUER"
 	EnvOIDCClientID      = "PVEMC_OIDC_CLIENT_ID"
 	EnvOIDCClientSecret  = "PVEMC_OIDC_CLIENT_SECRET"
@@ -212,6 +219,8 @@ func Parse(args []string, getenv func(string) string, out io.Writer) (Config, er
 	fs.StringVar(&cfg.TLSKey, "tls-key", getenv(EnvTLSKey), "PEM private key for HTTPS (env "+EnvTLSKey+")")
 	fs.StringVar(&cfg.PublicURL, "public-url", getenv(EnvPublicURL),
 		"the hub's external URL as browsers reach it, e.g. https://pvemc.example.com; needed for OIDC (env "+EnvPublicURL+")")
+	fs.StringVar(&cfg.SourceURL, "source-url", orDefault(getenv(EnvSourceURL), DefaultSourceURL),
+		"where users get the source code of this hub (AGPL); change it when you run a modified version (env "+EnvSourceURL+")")
 	fs.StringVar(&cfg.OIDC.Issuer, "oidc-issuer", getenv(EnvOIDCIssuer), "OpenID Connect issuer URL; enables single sign-on (env "+EnvOIDCIssuer+")")
 	fs.StringVar(&cfg.OIDC.ClientID, "oidc-client-id", getenv(EnvOIDCClientID),
 		"OIDC client ID; the client secret comes from "+EnvOIDCClientSecret+" or "+EnvOIDCSecretFile+" (env "+EnvOIDCClientID+")")

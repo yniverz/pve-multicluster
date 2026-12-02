@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/yniverz/pve-multicluster/internal/hub/auth"
+	"github.com/yniverz/pve-multicluster/internal/hub/server"
 )
 
 type userOut struct {
@@ -182,5 +183,19 @@ func TestOwnPasswordNotForSSOOnlyUsers(t *testing.T) {
 	}
 	if r := h.client().do("POST", "/hub/api/login", map[string]string{"username": "dana", "password": "a new password 1"}); r.status == 200 {
 		t.Fatal("password sign-in works for an SSO-only user")
+	}
+}
+
+// AGPL-3.0 section 13: everyone, signed in or not, learns where the source is.
+func TestAboutIsPublic(t *testing.T) {
+	h := newHubWith(t, true, func(o *server.Options) { o.SourceURL = "https://example.com/src"; o.Version = "1.2.3" })
+	var about struct {
+		Version, License, SourceURL string
+		Notices                     []string
+	}
+	r := h.client().do("GET", "/hub/api/about", nil)
+	r.data(t, &about)
+	if r.status != 200 || about.SourceURL != "https://example.com/src" || about.Version != "1.2.3" || about.License != "AGPL-3.0-or-later" || about.Notices == nil {
+		t.Fatalf("about: %d %s", r.status, r.body)
 	}
 }

@@ -316,3 +316,15 @@ func (s *Server) startupConfig() map[string]any {
 	}
 	return out
 }
+
+// handleAbout tells every visitor (signed in or not) the hub's version, licence and where its
+// source code is (AGPL-3.0 section 13), and lists the bundled third-party packages.
+func (s *Server) handleAbout(w http.ResponseWriter, r *http.Request) {
+	httpx.WriteData(w, map[string]any{
+		"name":      "PVE Multicluster",
+		"version":   s.opts.Version,
+		"license":   "AGPL-3.0-or-later",
+		"sourceURL": s.opts.SourceURL,
+		"notices":   s.opts.UI.Licenses(),
+	})
+}

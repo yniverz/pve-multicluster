@@ -13,3 +13,11 @@
     opacity: 0.6;
     font-style: italic;
 }
+
+/* the source code link on the hub login window (AGPL-3.0 section 13) */
+.mc-source-link {
+    text-align: right;
+    padding: 0 10px 8px;
+    font-size: 11px;
+    opacity: 0.8;
+}

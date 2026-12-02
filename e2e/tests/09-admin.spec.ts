@@ -213,3 +213,20 @@ test('settings, startup configuration, audit log and own password', async ({ pag
 	expect(await signIn(ADMIN.password)).toBeTruthy();
 	expect(errors).toEqual([]);
 });
+
+test('source code link (AGPL) on the hub login and in About', async ({ page, browser }) => {
+	const errors = watchErrors(page);
+	const ctx = await browser.newContext();
+	const visitor = await ctx.newPage();
+	await visitor.goto('/');
+	const link = visitor.locator('.mc-source-link a');
+	await expect(link).toHaveAttribute('href', /^https:\/\/github\.com\//);
+	await ctx.close();
+
+	await readyAs(page);
+	await userMenu(page, 'About');
+	const about = page.locator('.x-window').filter({ hasText: 'About PVE Multicluster' });
+	await expect(about.locator('a', { hasText: 'Source code' })).toBeVisible();
+	await expect(about.locator('a', { hasText: 'pve-manager' })).toHaveAttribute('href', '/mc/licenses/pve-manager');
+	expect(errors).toEqual([]);
+});

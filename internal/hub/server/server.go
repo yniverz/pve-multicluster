@@ -41,6 +41,9 @@ type Options struct {
 	BreakGlassUser string
 	// TrustedProxies are reverse proxies whose X-Forwarded-For names the client.
 	TrustedProxies []netip.Prefix
+	// SourceURL is where the hub's source code is (AGPL); Version the hub's version.
+	SourceURL string
+	Version   string
 	// Argon2 overrides auth.DefaultArgon2 (tests).
 	Argon2 *auth.Argon2Params
 	Log    *slog.Logger
@@ -141,6 +144,7 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("POST /hub/api/login", s.public(s.handleLogin))
 	mux.Handle("POST /hub/api/logout", s.public(s.handleLogout))
 	mux.Handle("GET /hub/api/login/options", s.public(s.handleLoginOptions))
+	mux.Handle("GET /hub/api/about", s.public(s.handleAbout))
 	mux.Handle("POST /hub/api/oidc/start", s.public(s.handleOIDCStart))
 	mux.HandleFunc("GET /hub/oidc/callback", s.handleOIDCCallback)
 	mux.Handle("DELETE /hub/api/oidc/link", s.authed(s.handleOIDCUnlink))
