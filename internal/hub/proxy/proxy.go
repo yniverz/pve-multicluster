@@ -166,9 +166,15 @@ func (h *Handler) modifyResponse(resp *http.Response) error {
 	resp.Header.Set("Content-Security-Policy", "sandbox")
 	st := stateOf(resp.Request.Context())
 	h.audit(resp.Request, resp.StatusCode)
-	if resp.StatusCode == http.StatusUnauthorized && st != nil && st.cred.Mode == cluster.ModeTicket {
-		h.clusters.Invalidate(resp.Request.Context(), st.cred)
-		replaceWithError(resp, formatOf(resp.Request.URL.EscapedPath()), cluster.ErrLoginRequired)
+	// A 401 from PVE is about this cluster's login, never the hub session: the answer carries a
+	// hub error code so the browser logs out of this datacenter only.
+	if resp.StatusCode == http.StatusUnauthorized && st != nil {
+		if st.cred.Mode == cluster.ModeTicket {
+			h.clusters.Invalidate(resp.Request.Context(), st.cred)
+			replaceWithError(resp, formatOf(resp.Request.URL.EscapedPath()), cluster.ErrLoginRequired)
+		} else {
+			replaceWithError(resp, formatOf(resp.Request.URL.EscapedPath()), &httpx.Error{Status: http.StatusUnauthorized, Code: "pve_auth_failed", Message: "Proxmox VE refused the credentials"})
+		}
 	}
 	return nil
 }

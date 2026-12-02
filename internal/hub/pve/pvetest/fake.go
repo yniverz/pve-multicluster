@@ -144,6 +144,13 @@ func (f *Fake) AddToken(id, secret string) {
 	f.tokens[id] = secret
 }
 
+// RemoveToken revokes an API token.
+func (f *Fake) RemoveToken(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.tokens, id)
+}
+
 // InvalidateTickets makes every issued ticket invalid (as after expiry).
 func (f *Fake) InvalidateTickets() {
 	f.mu.Lock()

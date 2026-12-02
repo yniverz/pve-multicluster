@@ -86,6 +86,9 @@ func buildScenario(s *Server, name string) (*state, error) {
 	}
 	st.standalone = st.clusterName == ""
 	b.history()
+	if s.opts.ClusterName != "" && !st.standalone {
+		st.clusterName = s.opts.ClusterName
+	}
 	return st, nil
 }
 

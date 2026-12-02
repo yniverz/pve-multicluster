@@ -228,6 +228,15 @@ func TestPVE401DropsTicket(t *testing.T) {
 	}
 }
 
+func TestPVE401WithToken(t *testing.T) {
+	e := setup(t, "token")
+	e.fake.RemoveToken("root@pam!hub")
+	resp := e.do(t, http.MethodGet, "/c/home/api2/json/version", nil, nil)
+	if resp.StatusCode != 401 || errorCode(t, resp) != "pve_auth_failed" {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+}
+
 func TestNoCredentialAndBadPaths(t *testing.T) {
 	e := setup(t, "")
 	resp := e.do(t, http.MethodGet, "/c/home/api2/json/version", nil, nil)

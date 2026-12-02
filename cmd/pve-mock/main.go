@@ -73,6 +73,7 @@ func run(args []string) error {
 	seed := fs.Int64("seed", 1, "seed for generated data")
 	verbose := fs.Bool("v", false, "log every request")
 	oidcAddr := fs.String("oidc", "", "also serve a fake OpenID provider on this address (plain HTTP), e.g. 127.0.0.1:18090")
+	clusterName := fs.String("cluster-name", "", "rename the scenario's cluster (two mocks of one scenario side by side)")
 	certFile := fs.String("cert-file", "", "keep the self-signed certificate (PEM, certificate and key) in this file, so a restart keeps the fingerprint")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -90,6 +91,8 @@ func run(args []string) error {
 		Seed:       *seed,
 		SchemaPath: *schema,
 		Logf:       log.Printf,
+
+		ClusterName: *clusterName,
 	})
 	if err != nil {
 		return err

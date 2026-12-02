@@ -27,6 +27,8 @@ type Options struct {
 	SchemaPath string        // optional schema.json enabling the generic fallback and parameter checks
 	SchemaJSON []byte        // alternative to SchemaPath (tests)
 	Logf       func(format string, args ...any)
+	// ClusterName renames the scenario's cluster (two mocks of one scenario side by side).
+	ClusterName string
 }
 
 type versionInfo struct {
@@ -59,6 +61,8 @@ type Server struct {
 	st       *state
 	rnd      *mrand.Rand
 	consoles map[int]*consoleTicket // by port
+
+	reqlog requestLog
 }
 
 // New builds a mock server with the scenario's initial state.
@@ -428,8 +432,14 @@ func (s *Server) registerRoutes() {
 
 // ServeHTTP implements http.Handler for /api2/json/... and /api2/extjs/...
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if strings.HasPrefix(r.URL.Path, "/api2/") {
+		s.reqlog.add(r)
+	}
 	var f format
 	switch {
+	case r.URL.Path == "/mock/requests":
+		s.reqlog.serve(w, r)
+		return
 	case strings.HasPrefix(r.URL.Path, "/api2/json/") || r.URL.Path == "/api2/json":
 		f = formatJSON
 	case strings.HasPrefix(r.URL.Path, "/api2/extjs/") || r.URL.Path == "/api2/extjs":
