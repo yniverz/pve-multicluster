@@ -132,7 +132,7 @@ Done:
       by its full 10-minute timeout did not reproduce in 4 repeated walks and 5 suite runs; runs now
       keep traces per run with `--output test-results/run<N>`)
 
-## Phase 6: packaging and release — done except publishing
+## Phase 6: packaging and release — done (repository private, no release yet)
 
 - [x] Single binary with the UI embedded (`go build -tags embedui`, static with `CGO_ENABLED=0`;
       checked: index, stock files and ours served without any file directory)
@@ -148,9 +148,12 @@ Done:
       from the index, release commit), review of watched upstream files; tried with pve-manager
       9.3.1 → 9.2.41 and back (no newer release exists)
 - [x] CI (`.github/workflows/ci.yml`): gofmt, vet, `go test -race`, Go notices current, unit
-      tests, upstream fetch + manifest, e2e (Playwright), embedded build, image build. Not run yet
-      (no repository)
-- [ ] GitHub repository and first release: the owner decides (nothing is pushed)
+      tests, upstream fetch + manifest, e2e (Playwright), embedded build, image build. Green on
+      GitHub (2026-12-02; the first run found platform-dependent Go notices, fixed)
+- [x] GitHub repository `yniverz/pve-multicluster` created **private** with the owner's go-ahead
+      (2026-12-02), history checked for private data first
+- [ ] Make it public and tag a first release (owner's decision): the source link (`--source-url`)
+      and the AGPL source offer need a public repository or the source archive with the release
 
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
 A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed
