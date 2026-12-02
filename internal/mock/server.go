@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -63,6 +64,7 @@ type Server struct {
 	consoles map[int]*consoleTicket // by port
 
 	reqlog requestLog
+	outage atomic.Bool // API connections are dropped without an answer (node down)
 }
 
 // New builds a mock server with the scenario's initial state.
@@ -433,12 +435,19 @@ func (s *Server) registerRoutes() {
 // ServeHTTP implements http.Handler for /api2/json/... and /api2/extjs/...
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api2/") {
+		if s.outage.Load() {
+			dropConnection(w)
+			return
+		}
 		s.reqlog.add(r)
 	}
 	var f format
 	switch {
 	case r.URL.Path == "/mock/requests":
 		s.reqlog.serve(w, r)
+		return
+	case r.URL.Path == "/mock/outage":
+		s.serveOutage(w, r)
 		return
 	case strings.HasPrefix(r.URL.Path, "/api2/json/") || r.URL.Path == "/api2/json":
 		f = formatJSON

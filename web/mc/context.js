@@ -12,9 +12,12 @@
     const push = (id) => MC.ctxStack.push(id);
     const pop = () => MC.ctxStack.pop();
 
-    // The cluster a new component belongs to: explicit, its tree node's, the context's; with no
-    // context the active datacenter (noted as a fallback).
-    MC.clusterForNew = function (config, what) {
+    // The cluster a new component belongs to: explicit, its tree node's, its owner's (pickers,
+    // tools), the context's; with no context MC.UNKNOWN (the active datacenter until the component
+    // is added to a container, whose cluster it then takes: headers and titles are created
+    // lazily at render time).
+    const OWNER_KEYS = ['ownerCt', 'ownerCmp', 'pickerField', 'toolOwner', 'floatParent'];
+    MC.clusterForNew = function (config) {
         if (config) {
             if (config.mcCluster) {
                 return config.mcCluster;
@@ -24,15 +27,36 @@
             if (id) {
                 return id;
             }
+            for (const key of OWNER_KEYS) {
+                let owner = config[key];
+                if (owner && owner.mcCluster && owner.mcCluster !== MC.UNKNOWN) {
+                    return owner.mcCluster;
+                }
+            }
         }
-        let id = MC.contextId();
-        if (id) {
-            return id;
+        return MC.contextId() || MC.UNKNOWN;
+    };
+
+    // A component without a cluster takes its container's, and passes it on to its parts (child
+    // items, docked items, stores) that have none either.
+    MC.adoptCluster = function (comp, id) {
+        if (!id || id === MC.UNKNOWN) {
+            return;
         }
-        if (MC.clusters.size > 1 && MC.workspace) {
-            MC.noteFallback(what, config && (config.xtype || config.title || config.itemId));
-        }
-        return MC.ACTIVE;
+        let visit = function (c) {
+            if (!c || c.mcCluster !== MC.UNKNOWN) {
+                return;
+            }
+            c.mcCluster = id;
+            let store = c.getStore && c.store && c.getStore();
+            if (store && store.mcCluster === MC.UNKNOWN) {
+                store.mcCluster = id;
+            }
+            for (const child of c.getRefItems ? c.getRefItems(true) : []) {
+                visit(child);
+            }
+        };
+        visit(comp);
     };
 
     // The cluster of an object that may carry one (component, store, proxy, record).
@@ -74,7 +98,15 @@
         Ext.define(null, {
             override: 'Ext.Component',
             constructor: function (config) {
-                let id = MC.clusterForNew(config, 'component');
+                let id = MC.clusterForNew(config);
+                // a window opened from a global component (task list, header) belongs to the
+                // datacenter active now, not to whichever is active later
+                if ((id === MC.ACTIVE || id === MC.UNKNOWN) && this.isWindow && MC.activeId && !MC.buildingWorkspace) {
+                    if (id === MC.UNKNOWN && MC.workspace) {
+                        MC.noteFallback('window', config && (config.xtype || config.title));
+                    }
+                    id = MC.activeId;
+                }
                 this.mcCluster = id;
                 push(id);
                 try {
@@ -85,21 +117,23 @@
             },
         });
 
-        // O23: stores and proxies record the cluster they were created in (none outside a
-        // context, for example models defined at page load: their requests use the context of
-        // the code that loads them).
+        // a component added to a container without a cluster of its own takes the container's
         Ext.define(null, {
-            override: 'Ext.data.AbstractStore',
-            constructor: function () {
-                let id = MC.contextId();
-                if (id) {
-                    this.mcCluster = id;
+            override: 'Ext.Component',
+            onAdded: function (container) {
+                if (this.mcCluster === MC.UNKNOWN && container) {
+                    MC.adoptCluster(this, container.mcCluster);
                 }
                 return this.callParent(arguments);
             },
         });
+
+        // O23: stores record the cluster they were created in. Proxies do not: a model's proxy
+        // is created on first use and shared by every store of that model, so a request takes
+        // the cluster of the store it loads (or the context), unless the proxy has an explicit
+        // cluster (the per-cluster resource stores).
         Ext.define(null, {
-            override: 'Ext.data.proxy.Proxy',
+            override: 'Ext.data.AbstractStore',
             constructor: function () {
                 let id = MC.contextId();
                 if (id) {

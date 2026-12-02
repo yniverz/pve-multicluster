@@ -34,7 +34,19 @@
             if (!c || c.loggedOut) {
                 return c && c.loggedOut ? undefined : false;
             }
-            return c.loggedIn && c.userName ? MC.TICKET : false;
+            // an unreachable cluster pauses the stock polling until it answers again
+            return c.loggedIn && c.userName && !c.unreachable ? MC.TICKET : false;
+        };
+
+        // Requests of a datacenter that is not the active one are background work (polling,
+        // renewal, version): their errors show on the tree root, not as dialogs.
+        let api2Request = U.API2Request;
+        U.API2Request = function (reqOpts) {
+            let id = MC.currentId();
+            if (reqOpts && id && id !== MC.activeId && reqOpts.autoErrorAlert === undefined) {
+                reqOpts = Ext.apply({}, { autoErrorAlert: false }, reqOpts);
+            }
+            return api2Request.call(this, reqOpts);
         };
 
         U.setAuthData = function (data) {

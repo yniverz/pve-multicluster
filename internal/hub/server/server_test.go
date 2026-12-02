@@ -393,6 +393,12 @@ func TestClusterLifecycleEndToEnd(t *testing.T) {
 	if len(realms) != 2 || realms[0].Realm != "pam" {
 		t.Fatalf("realms: %+v", realms)
 	}
+	var reach struct{ Reachable bool }
+	if r := c.do("GET", "/hub/api/clusters/home/reachable", nil); r.status != 200 {
+		t.Fatalf("reachable: %d %s", r.status, r.body)
+	} else if r.data(t, &reach); !reach.Reachable {
+		t.Fatalf("reachable: %s", r.body)
+	}
 
 	// Proxy before PVE login.
 	if r := c.do("GET", "/c/home/api2/json/version", nil); r.status != 401 || r.code() != "pve_login_required" {

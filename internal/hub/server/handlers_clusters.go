@@ -129,6 +129,28 @@ func (s *Server) handleRealms(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteData(w, realms)
 }
 
+// handleReachable reports whether a node of the cluster answers (the realm list, which needs no
+// login). Always 200, so the browser can probe an unreachable cluster without failed requests.
+func (s *Server) handleReachable(w http.ResponseWriter, r *http.Request) {
+	client, ok := s.clusters.Client(r.PathValue("id"))
+	if !ok {
+		httpx.WriteError(w, cluster.HTTPError(cluster.ErrUnknownCluster))
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), pveCallTimeout)
+	defer cancel()
+	var realms json.RawMessage
+	err := client.Call(ctx, http.MethodGet, "/access/domains", nil, nil, &realms)
+	out := map[string]any{"reachable": err == nil}
+	if err != nil {
+		var he *httpx.Error
+		if errors.As(cluster.HTTPError(err), &he) {
+			out["code"] = he.Code
+		}
+	}
+	httpx.WriteData(w, out)
+}
+
 type loginSuccess struct {
 	Mode    string     `json:"mode"`
 	PVEUser string     `json:"pveUser"`

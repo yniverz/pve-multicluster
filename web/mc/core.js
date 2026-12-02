@@ -65,6 +65,9 @@
     // The dynamic cluster of global components (workspace, header, user menu): whatever
     // datacenter is active when their code runs.
     MC.ACTIVE = '@active';
+    // Components created outside any context (headers and titles at render time): the active
+    // datacenter until they are added to a container, whose cluster they take (context.js).
+    MC.UNKNOWN = '@unknown';
 
     // Visible modal windows (latest last). While a modal window of a cluster is open, code
     // without a context (await continuations, timers) belongs to it: the tree cannot change
@@ -73,7 +76,7 @@
 
     MC.get = (id) => MC.clusters.get(id);
 
-    MC.resolve = (id) => (id === MC.ACTIVE ? MC.activeId : id);
+    MC.resolve = (id) => (id === MC.ACTIVE || id === MC.UNKNOWN ? MC.activeId : id);
 
     // The context of the code running now, without the active-cluster fallback: the dispatch
     // context (raw, may be MC.ACTIVE), else the cluster of the topmost modal window, else null.
@@ -84,7 +87,7 @@
         }
         for (let i = MC.modal.length - 1; i >= 0; i--) {
             let id = MC.modal[i].mcCluster;
-            if (id && id !== MC.ACTIVE) {
+            if (id && id !== MC.ACTIVE && id !== MC.UNKNOWN) {
                 return id;
             }
         }
@@ -275,7 +278,7 @@
             Ext.define = define;
         }
         store.mcCluster = id;
-        store.getProxy().mcCluster = id;
+        store.getProxy().mcCluster = id; // its own proxy (explicit: proxies get no stamp)
         return store;
     };
 

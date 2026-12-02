@@ -39,3 +39,30 @@ func TestRequestLog(t *testing.T) {
 		t.Fatalf("cluster name %q", got)
 	}
 }
+
+func TestOutage(t *testing.T) {
+	s, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(s)
+	defer srv.Close()
+	post := func(on string) {
+		resp, err := http.Post(srv.URL+"/mock/outage?on="+on, "", nil)
+		if err != nil || resp.StatusCode != http.StatusNoContent {
+			t.Fatalf("outage %s: %v %v", on, err, resp)
+		}
+		resp.Body.Close()
+	}
+	post("1")
+	if resp, err := http.Get(srv.URL + "/api2/json/access/domains"); err == nil {
+		resp.Body.Close()
+		t.Fatalf("answer during outage: %d", resp.StatusCode)
+	}
+	post("0")
+	resp, err := http.Get(srv.URL + "/api2/json/access/domains")
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatalf("after outage: %v %v", err, resp)
+	}
+	resp.Body.Close()
+}

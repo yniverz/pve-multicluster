@@ -46,7 +46,7 @@ func (m *Manager) localNode(ctx context.Context, client *pve.Client, auth pve.Au
 	return node
 }
 
-// clusterStatus reads the local node's name and the cluster's name ('' for a standalone node)
+// clusterStatus reads the local node's name and the cluster's name (empty for a standalone node)
 // from GET /cluster/status.
 func (m *Manager) clusterStatus(ctx context.Context, client *pve.Client, auth pve.Auth) (node, clusterName string) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)

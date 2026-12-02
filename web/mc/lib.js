@@ -94,7 +94,26 @@
         return params.password === placeholder && !('tfa-challenge' in params);
     }
 
+    // Tree record IDs across clusters: "<cluster>|<stock id>". splitTreeId returns
+    // [cluster, id]; a stock ID without a (valid) cluster gives [null, id].
+    const TREE_SEP = '|';
+    function treeId(clusterId, id) {
+        return clusterId + TREE_SEP + id;
+    }
+    function splitTreeId(value) {
+        if (typeof value !== 'string') {
+            return [null, value];
+        }
+        let i = value.indexOf(TREE_SEP);
+        if (i > 0 && validClusterId(value.slice(0, i))) {
+            return [value.slice(0, i), value.slice(i + 1)];
+        }
+        return [null, value];
+    }
+
     const MCLib = {
+        treeId,
+        splitTreeId,
         validClusterId,
         apiPath,
         rewriteApiUrl,

@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { expect, type Page, type Request } from '@playwright/test';
+import { expect, request, type Page, type Request } from '@playwright/test';
 
 export const ADMIN = { username: 'admin', password: 'e2e admin password' };
 
 // The mock clusters (cmd/pve-mock); test users root@pam/mockpass, alice@pve/alicepass (TOTP 123456).
-export const CLUSTERS = [{ id: 'lab', name: 'Lab', url: 'https://127.0.0.1:18106' }];
+// Two datacenters of the same scenario (same node names and VMIDs); "lab" sorts first and is the
+// active one when nothing else is selected.
+export const CLUSTERS = [
+	{ id: 'lab', name: 'Lab', url: 'https://127.0.0.1:18106' },
+	{ id: 'remote', name: 'Remote', url: 'https://127.0.0.1:18107' },
+];
 export const MOCK = {
 	root: { user: 'root@pam', pass: 'mockpass' },
 	alice: { user: 'alice@pve', pass: 'alicepass', totp: '123456' },
@@ -80,9 +85,86 @@ export async function pveLogin(page: Page, user = MOCK.root.user, pass = MOCK.ro
 	await expect(win).toBeHidden();
 }
 
-/** Waits until the resource tree shows the datacenter roots with their cluster names. */
-export async function treeReady(page: Page, name = 'lab') {
-	await expect(page.locator('.x-tree-node-text', { hasText: `Datacenter (${name})` }).first()).toBeVisible();
+/** Waits until the resource tree shows the datacenter's root, logged in (hub name of the cluster). */
+export async function treeReady(page: Page, cluster = 'lab') {
+	const name = CLUSTERS.find((c) => c.id === cluster)?.name ?? cluster;
+	const root = page.locator('.x-tree-node-text', { hasText: `Datacenter (${name})` }).first();
+	await expect(root).toBeVisible();
+	await expect(root).not.toContainText('not logged in');
+}
+
+/** The requests a mock cluster received (its request log), optionally after a sequence number. */
+export async function mockRequests(cluster: string, since = 0): Promise<{ seq: number; method: string; path: string }[]> {
+	const url = CLUSTERS.find((c) => c.id === cluster)!.url;
+	const api = await request.newContext({ ignoreHTTPSErrors: true });
+	const r = await api.get(`${url}/mock/requests?since=${since}`);
+	const out = (await r.json()).data;
+	await api.dispose();
+	return out;
+}
+
+/** Simulates a node outage of a mock cluster (API connections dropped without an answer). */
+export async function mockOutage(cluster: string, on: boolean) {
+	const url = CLUSTERS.find((c) => c.id === cluster)!.url;
+	const api = await request.newContext({ ignoreHTTPSErrors: true });
+	const r = await api.post(`${url}/mock/outage?on=${on ? 1 : 0}`);
+	expect(r.status()).toBe(204);
+	await api.dispose();
+}
+
+/** The newest sequence number of a mock's request log. */
+export async function mockSeq(cluster: string): Promise<number> {
+	const url = CLUSTERS.find((c) => c.id === cluster)!.url;
+	const api = await request.newContext({ ignoreHTTPSErrors: true });
+	const seq = (await (await api.get(`${url}/mock/requests?since=999999999`)).json()).seq;
+	await api.dispose();
+	return seq;
+}
+
+/** Requests and components that went to the active datacenter only for want of a better
+ *  attribution (rule 5 of the plan); every test requires none. */
+export async function fallbacks(page: Page): Promise<unknown[]> {
+	return page.evaluate(() => (window as any).MC.fallbacks);
+}
+
+/** Selects a tree node by its ID ("<cluster>|<id>", or a stock ID in the active datacenter). */
+export async function select(page: Page, id: string) {
+	await page.evaluate((nodeId) => {
+		const tree = (window as any).Ext.ComponentQuery.query('pveResourceTree')[0];
+		if (!tree.selectById(nodeId)) throw new Error(`no tree node ${nodeId}`);
+	}, id);
+	await settle(page, 300);
+}
+
+/** The tabs of the content panel. */
+export async function tabs(page: Page): Promise<string[]> {
+	return page.evaluate(() => {
+		const Ext = (window as any).Ext;
+		const panel = Ext.getCmp('content').getLayout().getActiveItem();
+		return panel ? Object.keys(panel.savedItems) : [];
+	});
+}
+
+export async function openTab(page: Page, id: string) {
+	await page.evaluate((cardId) => {
+		const Ext = (window as any).Ext;
+		const panel = Ext.getCmp('content').getLayout().getActiveItem();
+		panel.selectById(cardId);
+	}, id);
+	await settle(page, 300);
+}
+
+/** One ID per object type (the first of each) from the active datacenter's resource store. */
+export async function treeIds(page: Page): Promise<Record<string, string>> {
+	return page.evaluate(() => {
+		const out: Record<string, string> = {};
+		(window as any).PVE.data.ResourceStore.each((r: any) => {
+			const t = r.data.type === 'qemu' && r.data.template ? 'template' : r.data.type;
+			const key = t === 'network' ? `network-${r.data['network-type']}` : t;
+			if (!out[key]) out[key] = r.data.id;
+		});
+		return out;
+	});
 }
 
 /** Lets pending requests settle (Ext stores load in the background). */

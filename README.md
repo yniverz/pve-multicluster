@@ -34,7 +34,7 @@ sh scripts/dev-setup.sh
 ```
 
 Then open http://localhost:18080, sign in to the hub as `admin` / `dev password 1`, and log in to
-the mock datacenter "Lab" as `root@pam` / `mockpass`. The hub runs with `--insecure-dev` (plain
+the mock datacenters "Branch" and "Lab" (two mocks of the same scenario) as `root@pam` / `mockpass`. The hub runs with `--insecure-dev` (plain
 HTTP, loopback only) and serves `web/mc` from disk.
 
 Tests: `go test -race ./...`, `node --test 'web/test/*.test.js'`, and in `e2e/` after

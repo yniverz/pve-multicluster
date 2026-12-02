@@ -211,14 +211,14 @@ Phase 2 (multi-cluster core):
 
 | # | Target | Change | Risk |
 |---|---|---|---|
-| O20 | `MC` registry + context (`MC.withCluster(id, fn)`, `MC.ctx()`) | dispatch context stack; component cluster stamped in `Ext.Component` constructor (from `pveSelNode`, owner chain, or current context) | components created inside callbacks |
+| O20 | `MC` registry + context (`MC.withCluster(id, fn)`, `MC.contextId()`; `web/mc/core.js`, `context.js`) | dispatch context stack; component cluster stamped in `Ext.Component` constructor (from `pveSelNode`, owner chain, or current context) | components created inside callbacks |
 | O21 | getters for `PVE.data.ResourceStore`, `Proxmox.UserName`, `Proxmox.NodeName`, `PVE.ClusterName`, `PVE.VersionInfo`, `PVE.UIOptions`, `PVE.curSelectedNode`, `Proxmox.LoggedOut`; `PVE.StateProvider.get/set('GuiCap')` per cluster | context-aware globals | stock code assigning them (setAuthData, Workspace) goes through setters into the context cluster |
 | O22 | `Ext.util.Observable` event firing / `Ext.button.Button` handler / menu item handler / `Ext.app.ViewController` method calls | run in the component's cluster | performance of wrapping `fireEvent` |
 | O23 | `Ext.data.proxy.Server` | stamp cluster at construction; requests use it | stores created in one cluster and reused? (selectors are per window) |
-| O24 | `PVE.tree.ResourceTree` (replaced `initComponent`) | hidden super-root, one "Datacenter" root per cluster (ID `root` inside its cluster, prefixed in the tree store as `<cluster>|root`, `<cluster>|qemu/100`), the stock `updateTree` logic per cluster; not-logged-in / unreachable states; `selectById` resolves unprefixed IDs in the context cluster | largest override; keep it close to upstream code for rebases |
-| O25 | `PVE.StdWorkspace` selection handler | sets active cluster, `pveSelNode` keeps stock `data` (ID unprefixed in a copy?) | content classes read `pveSelNode.data.*` |
+| O24 | `PVE.tree.ResourceTree` (replaced `initComponent`, `web/mc/tree.js`) | hidden super-root, one "Datacenter" root per cluster (ID `root` inside its cluster, prefixed in the tree store as `<cluster>|root`, `<cluster>|qemu/100`), the stock `updateTree` logic per cluster; not-logged-in / unreachable states; `selectById` resolves unprefixed IDs in the context cluster | largest override; keep it close to upstream code for rebases |
+| O25 | `PVE.StdWorkspace` selection handler (`web/mc/workspace.js`) | sets active cluster, `pveSelNode` keeps stock `data` (ID unprefixed in a copy?) | content classes read `pveSelNode.data.*` |
 | O26 | `PVE.StateProvider` | `rid` carries the cluster (`<cluster>|<id>`) | old hashes without cluster → first cluster |
-| O27 | Non-modal windows (`Proxmox.window.TaskViewer`, …) | keep their cluster via O20; unaudited non-modal windows closed on datacenter switch | audit list |
+| O27 | Non-modal windows | audited 9.3.1: only the permission view window (`PVE.dc.PermissionView`, pwt `Proxmox.PermissionView`) is non-modal; every window carries the cluster it was opened in (O20), so it keeps requesting from its cluster after a switch; nothing is closed on a switch | new non-modal windows in later versions (re-run the audit on upgrades) |
 | O28 | `PVE.Workspace` logout menu | "Logout" (this datacenter) and "Sign out of hub" | |
 
 Phase 3 (global parts): `PVE.dc.Tasks`, `PVE.dc.Log` (merged stores + Datacenter column),

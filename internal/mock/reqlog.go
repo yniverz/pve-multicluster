@@ -58,3 +58,27 @@ func (l *requestLog) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "GET or DELETE", http.StatusMethodNotAllowed)
 	}
 }
+
+// serveOutage switches the simulated outage: POST /mock/outage?on=1 drops every API connection
+// without an answer (as a node that went down), ?on=0 ends it.
+func (s *Server) serveOutage(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST", http.StatusMethodNotAllowed)
+		return
+	}
+	s.outage.Store(r.URL.Query().Get("on") == "1")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// dropConnection closes the client connection without writing a response.
+func dropConnection(w http.ResponseWriter) {
+	hj, ok := w.(http.Hijacker)
+	if !ok {
+		panic(http.ErrAbortHandler) // HTTP/2 or a recorder: abort the stream
+	}
+	conn, _, err := hj.Hijack()
+	if err != nil {
+		panic(http.ErrAbortHandler)
+	}
+	conn.Close()
+}

@@ -73,3 +73,17 @@ test('isTicketRenewal tells renewal from login', () => {
     assert.equal(L.isTicketRenewal('/api2/json/access/tickets', 'POST', { password: T }, T), false);
     assert.equal(L.isTicketRenewal('/api2/json/access/ticket', 'POST', 'password=x', T), false);
 });
+
+test('treeId and splitTreeId', () => {
+    assert.equal(L.treeId('lab', 'qemu/100'), 'lab|qemu/100');
+    assert.deepEqual(L.splitTreeId('lab|qemu/100'), ['lab', 'qemu/100']);
+    assert.deepEqual(L.splitTreeId('home-2|root'), ['home-2', 'root']);
+    // tag view IDs and pool paths keep everything after the first separator
+    assert.deepEqual(L.splitTreeId('lab|qemu/100-web'), ['lab', 'qemu/100-web']);
+    // stock IDs (old saved state) have no cluster
+    assert.deepEqual(L.splitTreeId('qemu/100'), [null, 'qemu/100']);
+    assert.deepEqual(L.splitTreeId('root'), [null, 'root']);
+    assert.deepEqual(L.splitTreeId('Bad|x'), [null, 'Bad|x']);
+    assert.deepEqual(L.splitTreeId('|x'), [null, '|x']);
+    assert.deepEqual(L.splitTreeId(undefined), [null, undefined]);
+});

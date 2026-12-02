@@ -22,7 +22,7 @@
             }
         }
         let id = MC.contextId();
-        if (id) {
+        if (id && id !== MC.UNKNOWN) {
             return MC.resolve(id);
         }
         MC.noteFallback('request', options && options.url);

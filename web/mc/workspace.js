@@ -51,6 +51,7 @@
             // cluster only, without asking the hub to forget a login it no longer has.
             mcCheckLogin: function (response, options) {
                 let code = response && response.getResponseHeader && response.getResponseHeader('X-PVEMC-Error');
+                this.mcCheckReachable(code, response, options);
                 if (!LOGIN_GONE.has(code) || PVE.Utils.silenceAuthFailures) {
                     return;
                 }
@@ -59,7 +60,73 @@
                     return;
                 }
                 c.loggedIn = false;
-                MC.withCluster(c.id, () => this.showLogin());
+                if (c.id === MC.activeId) {
+                    MC.withCluster(c.id, () => this.showLogin());
+                } else {
+                    // a datacenter in the background: its root says "not logged in", its login
+                    // window opens when it is selected
+                    this.mcLoggedOut(c.id);
+                }
+            },
+
+            // No node of the cluster answers (hub: pve_unreachable): the root says so until a
+            // request to the cluster succeeds again.
+            mcCheckReachable: function (code, response, options) {
+                let c = MC.get(options && options.mcCluster);
+                if (!c) {
+                    return;
+                }
+                let unreachable = code === 'pve_unreachable';
+                if (!unreachable && (code || !response || response.status >= 400 || !response.status)) {
+                    return; // another error says nothing about reachability
+                }
+                this.mcSetReachable(c, !unreachable);
+            },
+
+            // While a cluster is unreachable its polling pauses (authOK() is false) and the hub
+            // is asked every 15 s whether a node answers again (always HTTP 200, no failed
+            // requests in the console).
+            mcSetReachable: function (c, reachable) {
+                let me = this;
+                if (!!c.unreachable === !reachable) {
+                    return;
+                }
+                c.unreachable = !reachable;
+                let tree = me.down('pveResourceTree');
+                if (tree && tree.mcUpdateRoot) {
+                    tree.mcUpdateRoot(c.id);
+                }
+                if (c.unreachable && !c.probe) {
+                    c.probe = setInterval(() => {
+                        MC.hubCall('GET', `/hub/api/clusters/${encodeURIComponent(c.id)}/reachable`)
+                            .then((r) => r && r.reachable && me.mcSetReachable(c, true))
+                            .catch(() => {});
+                    }, 15000);
+                } else if (!c.unreachable && c.probe) {
+                    clearInterval(c.probe);
+                    c.probe = null;
+                }
+            },
+
+            // The context cluster is logged out: login data, subtree and content go.
+            mcLoggedOut: function (cid) {
+                let me = this;
+                MC.ctxStack.push(cid);
+                try {
+                    Proxmox.Utils.authClear();
+                    Ext.state.Manager.clear('GuiCap');
+                    Proxmox.UserName = null;
+                    PVE.ClusterName = undefined;
+                    let tree = me.down('pveResourceTree');
+                    if (tree) {
+                        tree.clearTree(cid);
+                    }
+                    if (MC.resolve(me.mcContentCluster) === cid) {
+                        me.setContent(null);
+                    }
+                } finally {
+                    MC.ctxStack.pop();
+                }
             },
 
             // stock, plus the tree root of the cluster shows the new state
@@ -80,12 +147,9 @@
                 if (!c) {
                     return;
                 }
+                me.mcLoggedOut(cid);
                 MC.ctxStack.push(cid);
                 try {
-                    Proxmox.Utils.authClear();
-                    Ext.state.Manager.clear('GuiCap');
-                    Proxmox.UserName = null;
-
                     if (!c.loginWindow) {
                         c.loginWindow = Ext.create('PVE.window.LoginWindow', {
                             mcCluster: cid,
@@ -115,15 +179,6 @@
                     }
                     me.onLogin(null);
                     c.loginWindow.show();
-
-                    PVE.ClusterName = undefined;
-                    let tree = me.down('pveResourceTree');
-                    if (tree) {
-                        tree.clearTree(cid);
-                    }
-                    if (MC.resolve(me.mcContentCluster) === cid) {
-                        me.setContent(null);
-                    }
                 } finally {
                     MC.ctxStack.pop();
                 }
@@ -151,7 +206,7 @@
             // A datacenter you are not logged in to shows its login window instead of content.
             setContent: function (comp) {
                 let me = this;
-                let cid = comp ? MC.resolve(MC.clusterForNew(comp, 'content')) : null;
+                let cid = comp ? MC.resolve(MC.clusterForNew(comp)) : null;
                 let c = cid && MC.get(cid);
                 if (c && !c.loggedIn) {
                     me.callParent([null]);

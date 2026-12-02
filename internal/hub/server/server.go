@@ -155,6 +155,7 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("PUT /hub/api/clusters/{id}", s.admin(s.handleUpdateCluster))
 	mux.Handle("DELETE /hub/api/clusters/{id}", s.admin(s.handleDeleteCluster))
 	mux.Handle("GET /hub/api/clusters/{id}/realms", s.authed(s.handleRealms))
+	mux.Handle("GET /hub/api/clusters/{id}/reachable", s.authed(s.handleReachable))
 	mux.Handle("POST /hub/api/clusters/{id}/login", s.authed(s.handleClusterLogin))
 	mux.Handle("POST /hub/api/clusters/{id}/login/tfa", s.authed(s.handleClusterTFA))
 	mux.Handle("POST /hub/api/clusters/{id}/token", s.authed(s.handleClusterToken))

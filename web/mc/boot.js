@@ -84,7 +84,9 @@
                 .filter((c) => c.view.credential && c.view.credential.mode)
                 .map((c) =>
                     MC.loadLoginInfo(c).catch((err) => {
-                        if (err.code !== 'pve_login_required') {
+                        if (err.code === 'pve_unreachable') {
+                            c.unreachableAtStart = true;
+                        } else if (err.code !== 'pve_login_required') {
                             console.warn(`login state of ${c.id}: ${err.message}`);
                         }
                     }),
@@ -96,7 +98,17 @@
             Ext.History.add(openid.deeplink);
         }
         // the workspace and its header belong to whichever datacenter is active
-        MC.workspace = MC.withCluster(MC.ACTIVE, () => Ext.create('PVE.StdWorkspace'));
+        MC.buildingWorkspace = true;
+        try {
+            MC.workspace = MC.withCluster(MC.ACTIVE, () => Ext.create('PVE.StdWorkspace'));
+        } finally {
+            MC.buildingWorkspace = false;
+        }
+        for (const c of MC.clusters.values()) {
+            if (c.unreachableAtStart) {
+                MC.workspace.mcSetReachable(c, false);
+            }
+        }
     };
 
     Ext.onReady(() => {

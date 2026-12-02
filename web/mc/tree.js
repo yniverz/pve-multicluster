@@ -9,20 +9,8 @@
 
     const MC = window.MC;
 
-    const SEP = '|';
-    MC.treeId = (cluster, id) => cluster + SEP + id;
-
-    // "<cluster>|<id>" → [cluster, id]; a stock ID without a cluster → [null, id].
-    MC.splitTreeId = function (value) {
-        if (typeof value !== 'string') {
-            return [null, value];
-        }
-        let i = value.indexOf(SEP);
-        if (i > 0 && window.MCLib.validClusterId(value.slice(0, i))) {
-            return [value.slice(0, i), value.slice(i + 1)];
-        }
-        return [null, value];
-    };
+    MC.treeId = window.MCLib.treeId;
+    MC.splitTreeId = window.MCLib.splitTreeId;
 
     MC.defineTree = function () {
         Ext.define('MC.TreeNode', {

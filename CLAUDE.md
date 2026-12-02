@@ -37,10 +37,15 @@ Read `docs/PLAN.md` (decisions D1–D9, phases, decision log), `docs/STATUS.md` 
   login paths under `/c/<id>/api2/…` itself (the stock login window runs unchanged).
 - `internal/mock/`, `cmd/pve-mock`: fake PVE API (stdlib only). `cmd/pve-multicluster`: hub binary.
 - `web/mc/`: our browser files, loaded after the stock ones (`index.html.tmpl` lists them):
-  `lib.js` (pure helpers, unit-tested), `core.js` (cluster registry, context, per-cluster globals),
-  `request.js` (URL rewriting, request attribution), `auth.js`, `branding.js`, `hub.js` (hub API,
-  hub login/setup windows), `boot.js`; `console.js` for the console pages.
-- `e2e/`: Playwright against the hub and fresh mocks (`data/e2e/`, ports 18106/18180).
+  `lib.js` (pure helpers, unit-tested), `core.js` (cluster registry, context, per-cluster globals
+  and stores), `context.js` (cluster of components/stores/proxies, dispatch context), `request.js`
+  (URL rewriting, request attribution), `auth.js`, `branding.js`, `tree.js` (one Datacenter root
+  per cluster), `workspace.js` (per-cluster login/logout/expiry, header), `hub.js` (hub API, hub
+  login/setup windows), `boot.js`; `console.js` for the console pages.
+- `e2e/`: Playwright against the hub and two fresh mocks of the same scenario ("lab" :18106,
+  "remote" :18107; `data/e2e/`, hub :18180). The mocks log every request (`GET /mock/requests`).
+  `MC.fallbacks` (requests/components attributed only by the active-datacenter fallback) must stay
+  empty in every test.
 
 ## Commands
 
@@ -48,9 +53,9 @@ Read `docs/PLAN.md` (decisions D1–D9, phases, decision log), `docs/STATUS.md` 
 - Go: `go test -race ./...`, `go vet ./...`
 - Unit tests of `web/mc/lib.js`: `node --test 'web/test/*.test.js'`
 - E2E (in `e2e/`): `npm install` once, then `npx playwright test`
-- Dev: `sh scripts/dev-restart.sh all` (mock :18006 with a kept certificate, hub :18080 serving
-  `web/mc` from disk), once `sh scripts/dev-setup.sh` (hub admin admin / "dev password 1", cluster
-  "lab"); after Go changes `sh scripts/dev-restart.sh hub`. Mock users root@pam/mockpass,
+- Dev: `sh scripts/dev-restart.sh all` (mocks "lab" :18006 and "branch" :18007 with kept
+  certificates, hub :18080 serving `web/mc` from disk), then `sh scripts/dev-setup.sh` (hub admin
+  admin / "dev password 1", registers both clusters); after Go changes `sh scripts/dev-restart.sh hub`. Mock users root@pam/mockpass,
   alice@pve/alicepass (TOTP 123456).
 
 ## Lessons (keep them true)
@@ -67,6 +72,16 @@ Read `docs/PLAN.md` (decisions D1–D9, phases, decision log), `docs/STATUS.md` 
   the index page); without both Chrome logs console errors.
 - The browser logs every failed request as a console error: e2e tests collect `response` events
   with status ≥ 400 so the message names the URL.
+- Ext JS keeps an override's parent method on the function object: never reuse one function
+  object in several `Ext.define(null, {override})` calls (callParent then jumps into another class).
+- Tree records must be created after their `Ext.data.TreeStore` (the store decorates the model
+  with the node interface); create the store with a root config, then `getRootNode()`.
+- Relayed Ext events pass an `arguments` object, not an array (`Array.from(args)`).
+- A model's proxy is created on first use and shared by every store of that model: never stamp a
+  cluster on proxies at construction (the first datacenter would get every later request); a
+  request takes the cluster of the store that loads it (`operation.getInternalScope()`).
+- Ext creates panel headers, titles, tools and combo pickers lazily at render time, outside any
+  handler: they take the cluster of the container they are added to or of their owner field.
 - The mock was written against another client: the stock UI finds gaps (missing fields such as
   `swap`, node name `localhost`). Compare with the real cluster and fix the mock as found.
 

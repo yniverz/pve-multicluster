@@ -41,23 +41,45 @@ Open in Phase 1:
       (Phase 4)
 - [x] Phase 1 wrap-up: README quick start, STATUS, decision log
 
-## Next: Phase 2 (multi-cluster core)
+## Phase 2: multi-cluster core — in progress
 
-Where to start (see `docs/upstream-notes.md`, override list O20–O28):
-1. Registry is in `web/mc/core.js` (`MC.clusters`, `MC.withCluster`, context getters for
-   `Proxmox.UserName`, `NodeName`, `PVE.ClusterName`, `VersionInfo`, GuiCap). Still missing:
-   per-cluster `PVE.data.ResourceStore` and `PVE.UIOptions` instances (getters returning the
-   context cluster's instance, created from the singletons' classes via `instance.self`).
-2. Component stamping (`mcCluster` from `pveSelNode` / owner chain / context) and the dispatch
-   context for handlers, listeners and controller methods; store proxies stamped at construction.
-3. Multi-root `PVE.tree.ResourceTree` (tree-internal ID prefix `<cluster>|<id>`), per-cluster login
-   state in the tree, unreachable clusters; `rid` state with the cluster.
-4. Per-cluster 401 handling (stock counts 401s globally, `PVE.Workspace` 401 listener), per-cluster
-   logout; non-modal window rules.
-5. A second mock in e2e (`--scenario cluster` on another port, overlapping VMIDs/node names) and a
-   mock request log so tests can assert where every call went.
+Done (tested in the browser with two mocks; e2e `07-multi.spec.ts`):
+- [x] Per-cluster context (`web/mc/context.js`): components, stores, proxies record their cluster;
+      events, `Ext.callback` handlers, `Ext.defer`/`DelayedTask` run in it; modal windows hold
+      their cluster; windows opened from global components get the active cluster at that moment;
+      attribution fallbacks are recorded in `MC.fallbacks` (tests require none)
+- [x] Per-cluster `PVE.data.ResourceStore`, `PVE.UIOptions` (tag style per datacenter, as a cell
+      class per tree row), `PVE.curSelectedNode` (`web/mc/core.js`)
+- [x] Multi-root tree (`web/mc/tree.js`): "Datacenter (<hub name>)" per cluster, stock update logic
+      per cluster, record IDs `<cluster>|<id>`, login state on the root, saved selection with
+      the cluster (reload returns to the same object)
+- [x] Workspace (`web/mc/workspace.js`): login/logout per cluster, lost login per cluster (quiet for
+      background datacenters), renewal and version polling per cluster, header follows the active
+      datacenter, login window closable with several datacenters
+- [x] Hub: every hub error carries `X-PVEMC-Error`; PVE 401 of token logins → `pve_auth_failed`
+- [x] Mock: request log (`/mock/requests`), `--cluster-name`; dev and e2e run two mocks
+
+- [x] E2E `07-multi.spec.ts`: walk of all 140 tabs in the second datacenter with every request
+      checked in the browser and in the mocks' request logs; Create VM wizard and an edit window in
+      each datacenter; logout and lost login per datacenter; reload; unreachable datacenter
+      (mock outage switch `POST /mock/outage?on=1`). Every test requires `MC.fallbacks` empty.
+- [x] Found by the tests and fixed: a model's shared proxy was stamped with the first datacenter
+      that used it (Create VM in "remote" loaded pools from "lab"); proxies are no longer stamped;
+      lazily created headers/titles/tools/pickers take their container's or owner's cluster
+
+Open in Phase 2:
+- [ ] More dialogs per datacenter in e2e (hardware add, backup job, storage add, HA, firewall)
+- [x] Views other than Server View (Folder, Pool, Tag) with two roots (browser check)
+- [x] Non-modal window audit (O27): only the permission view window is non-modal; it keeps its
+      cluster by the stamp
+- [x] Unreachable cluster: root shows "not reachable", its polling pauses, the hub is probed every
+      15 s (`GET /hub/api/clusters/{id}/reachable`, always 200); background datacenters never pop
+      error dialogs
+
+Known, for Phase 3: the bottom task/log panel and the header search follow the active datacenter
+(Phase 3 merges tasks across clusters and searches all); the user menu's TFA/password items follow
+the last login, not the active datacenter.
 
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
-A second dev hub with the real demo cluster (token login) runs from `data/dev-real/` on port
-18081 when needed (commands in this session's history: probe each node, `POST /hub/api/clusters`,
-`POST /hub/api/clusters/demo/token` with the token file named in `CLAUDE.local.md`).
+A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed
+(currently a ticket login of the PVE test user; see `CLAUDE.local.md`).

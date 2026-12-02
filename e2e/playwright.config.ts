@@ -23,6 +23,16 @@ export default defineConfig({
 			timeout: 120_000,
 		},
 		{
+			// a second datacenter of the same scenario: same node names and VMIDs, so a request
+			// to the wrong cluster shows in the mocks' request logs
+			command:
+				'mkdir -p ../data/e2e && rm -f ../data/e2e/remote-cert.pem && go run ../cmd/pve-mock --listen 127.0.0.1:18107 --scenario cluster --cluster-name remote --cert-file ../data/e2e/remote-cert.pem',
+			url: 'https://127.0.0.1:18107/api2/json/access/domains',
+			ignoreHTTPSErrors: true,
+			reuseExistingServer: false,
+			timeout: 120_000,
+		},
+		{
 			command:
 				'mkdir -p ../data/e2e && rm -rf ../data/e2e/hub && go run ../cmd/pve-multicluster --insecure-dev --listen 127.0.0.1:18180 --data ../data/e2e/hub --upstream-dir ../upstream/.cache/dist' +
 				` --public-url ${HUB} 2>&1 | tee ../data/e2e/hub.log`,
