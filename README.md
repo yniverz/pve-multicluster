@@ -25,7 +25,23 @@ Requirements: Go (see `go.mod`), Python 3.14+ (upstream fetch), Node.js (end-to-
 python3 -I scripts/upstream-fetch.py
 ```
 
-More to come as the hub lands (Phase 1).
+```bash
+sh scripts/dev-restart.sh all
+```
+
+```bash
+sh scripts/dev-setup.sh
+```
+
+Then open http://localhost:18080, sign in to the hub as `admin` / `dev password 1`, and log in to
+the mock datacenter "Lab" as `root@pam` / `mockpass`. The hub runs with `--insecure-dev` (plain
+HTTP, loopback only) and serves `web/mc` from disk.
+
+Tests: `go test -race ./...`, `node --test 'web/test/*.test.js'`, and in `e2e/` after
+`npm install`: `npx playwright test`.
+
+Adding datacenters from the UI comes with the hub administration (Phase 4); until then use the hub
+API (`POST /hub/api/clusters/probe`, `POST /hub/api/clusters`), as `scripts/dev-setup.sh` does.
 
 ## Licence and disclaimer
 
