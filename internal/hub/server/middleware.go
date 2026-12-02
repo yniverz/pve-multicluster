@@ -10,6 +10,7 @@ import (
 
 	"github.com/yniverz/pve-multicluster/internal/hub/auth"
 	"github.com/yniverz/pve-multicluster/internal/hub/httpx"
+	"github.com/yniverz/pve-multicluster/internal/hub/ui"
 )
 
 // baseCSP applies to every response. The index and console pages get their own
@@ -32,7 +33,7 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
-		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+		h.Set("Permissions-Policy", ui.PermissionsPolicy)
 		next.ServeHTTP(w, r)
 	})
 }

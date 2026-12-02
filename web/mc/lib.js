@@ -12,14 +12,18 @@
     }
 
     // apiPath returns the /api2/… path (with query) of a URL the stock UI uses for the PVE API,
-    // or null when it is not one: '/api2/json/…' relative to the page, or an absolute URL of the
-    // page's own origin. Cluster-prefixed URLs (/c/<id>/api2/…) are not API URLs any more.
+    // or null when it is not one: '/api2/json/…', 'api2/json/…' (relative to the index page at
+    // /, used by one stock store), or an absolute URL of the page's own origin. Cluster-prefixed
+    // URLs (/c/<id>/api2/…) are not API URLs any more.
     function apiPath(url, origin) {
         if (typeof url !== 'string') {
             return null;
         }
         if (url.startsWith('/api2/')) {
             return url;
+        }
+        if (url.startsWith('api2/')) {
+            return '/' + url;
         }
         if (origin && url.startsWith(origin + '/api2/')) {
             return url.slice(origin.length);
@@ -40,7 +44,7 @@
             throw new Error(`no datacenter for request ${path.split('?')[0]}`);
         }
         let out = `/c/${clusterId}${path}`;
-        return url.startsWith('/') ? out : origin + out;
+        return url.startsWith('/') || url.startsWith('api2/') ? out : origin + out;
     }
 
     // clusterOfUrl returns the cluster of a hub URL (/c/<id>/…, absolute or relative), or null.

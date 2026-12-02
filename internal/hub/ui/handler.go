@@ -16,6 +16,10 @@ import (
 	"strings"
 )
 
+// PermissionsPolicy is the hub's Permissions-Policy header. The index page adds unload=(self):
+// Ext JS registers an unload handler, which Chrome otherwise reports as a policy violation.
+const PermissionsPolicy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+
 // Options configure the UI handler.
 type Options struct {
 	// Dist is the upstream dist tree (verified against Manifest by New).
@@ -150,6 +154,7 @@ func (h *Handler) ServeIndex(w http.ResponseWriter, r *http.Request, opts IndexO
 	hdr.Set("Content-Type", "text/html; charset=utf-8")
 	hdr.Set("Cache-Control", "no-store")
 	hdr.Set("Content-Security-Policy", PageCSP(buf.Bytes(), false))
+	hdr.Set("Permissions-Policy", PermissionsPolicy+", unload=(self)")
 	_, _ = w.Write(buf.Bytes())
 }
 

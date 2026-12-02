@@ -32,15 +32,43 @@ Read `docs/PLAN.md` (decisions D1–D9, phases, decision log), `docs/STATUS.md` 
   (git sources at the pinned commits, for reading and the AGPL source bundle).
 - `scripts/upstream-fetch.py`: download, verify, extract (`--check`, `--sources`, `--write-manifest`).
 
+- `internal/hub/...`: the hub (Go). `ui/` serves upstream files (verified against the manifest at
+  start), renders the index and the stock console pages; `server/handlers_pvelogin.go` answers PVE's
+  login paths under `/c/<id>/api2/…` itself (the stock login window runs unchanged).
+- `internal/mock/`, `cmd/pve-mock`: fake PVE API (stdlib only). `cmd/pve-multicluster`: hub binary.
+- `web/mc/`: our browser files, loaded after the stock ones (`index.html.tmpl` lists them):
+  `lib.js` (pure helpers, unit-tested), `core.js` (cluster registry, context, per-cluster globals),
+  `request.js` (URL rewriting, request attribution), `auth.js`, `branding.js`, `hub.js` (hub API,
+  hub login/setup windows), `boot.js`; `console.js` for the console pages.
+- `e2e/`: Playwright against the hub and fresh mocks (`data/e2e/`, ports 18106/18180).
+
 ## Commands
 
 - `python3 -I scripts/upstream-fetch.py [--sources]`, `python3 -I scripts/upstream-fetch.py --check`
+- Go: `go test -race ./...`, `go vet ./...`
+- Unit tests of `web/mc/lib.js`: `node --test 'web/test/*.test.js'`
+- E2E (in `e2e/`): `npm install` once, then `npx playwright test`
+- Dev: `sh scripts/dev-restart.sh all` (mock :18006 with a kept certificate, hub :18080 serving
+  `web/mc` from disk), once `sh scripts/dev-setup.sh` (hub admin admin / "dev password 1", cluster
+  "lab"); after Go changes `sh scripts/dev-restart.sh hub`. Mock users root@pam/mockpass,
+  alice@pve/alicepass (TOTP 123456).
 
 ## Lessons (keep them true)
 
 - Proxmox's git repositories have no release tags; the release commit is "bump version to X".
 - Reading the upstream sources is allowed (fork). Read them in `upstream/.cache/src/` at the pinned
   commit, not on the internet (other versions differ).
+- **No `'use strict'` in files that define Ext classes or overrides:** Ext JS's `callParent` reads
+  `caller`, which strict mode forbids. Only `lib.js`, `setup.js` and `console.js` are strict.
+- The stock UI uses page-relative API URLs too (`api2/json/…`, no slash); the request layer
+  handles `/api2/…`, `api2/…` and absolute same-origin URLs.
+- Ext JS detects event support with empty `on<event>=""` attributes (CSP hash of the empty string
+  with `'unsafe-hashes'`) and registers an unload handler (`Permissions-Policy: unload=(self)` on
+  the index page); without both Chrome logs console errors.
+- The browser logs every failed request as a console error: e2e tests collect `response` events
+  with status ≥ 400 so the message names the URL.
+- The mock was written against another client: the stock UI finds gaps (missing fields such as
+  `swap`, node name `localhost`). Compare with the real cluster and fix the mock as found.
 
 ## Working style
 

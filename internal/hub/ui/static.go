@@ -39,14 +39,13 @@ var fileMap = map[string]string{
 }
 
 // notServed are dist files that stay in the tree (byte-identical, rule 9) but are never served:
-// Proxmox logos (D2; the header and favicon are ours) and the package copyright files (served
-// under /mc/licenses/ instead).
+// the Proxmox logos used as branding (D2; the header and favicon are ours). The Proxmox symbol
+// stays: the APT repository list marks Proxmox repositories with it (a functional use).
 var notServed = map[string]bool{
-	"manager/images/proxmox_logo.png":           true,
-	"manager/images/logo-128.png":               true,
-	"manager/images/favicon.ico":                true,
-	"widgettoolkit/images/proxmox_logo.svg":     true,
-	"widgettoolkit/images/proxmox-symbol-x.svg": true,
+	"manager/images/proxmox_logo.png":       true,
+	"manager/images/logo-128.png":           true,
+	"manager/images/favicon.ico":            true,
+	"widgettoolkit/images/proxmox_logo.svg": true,
 }
 
 // StaticPrefixes are the URL prefixes the static handler answers (for the router).

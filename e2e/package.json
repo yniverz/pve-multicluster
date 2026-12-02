@@ -1,0 +1,13 @@
+{
+  "name": "pve-multicluster-e2e",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "End-to-end tests: the hub with mock PVE clusters, driven by Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "test:unit": "node --test '../web/test/*.test.js'"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

@@ -93,6 +93,7 @@ func (s *Server) guestResource(g *guest, now time.Time) map[string]any {
 	delete(e, "qmpstatus")
 	delete(e, "pid")
 	delete(e, "maxswap")
+	delete(e, "swap")
 	e["id"] = g.Type + "/" + strconv.Itoa(g.VMID)
 	e["type"] = g.Type
 	e["node"] = g.Node

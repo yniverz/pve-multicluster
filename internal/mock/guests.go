@@ -110,6 +110,7 @@ func (s *Server) guestListEntry(g *guest, now time.Time) map[string]any {
 	if g.Type == "lxc" {
 		m["type"] = "lxc"
 		m["maxswap"] = parseSize(g.Config["swap"] + "M")
+		m["swap"] = 0 // PVE always reports it (the stock CT summary formats it)
 		if g.running() {
 			m["disk"] = guestDiskSize(g) * 3 / 10
 		}

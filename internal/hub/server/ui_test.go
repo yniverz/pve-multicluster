@@ -157,6 +157,9 @@ func TestUIIndex(t *testing.T) {
 	if !strings.Contains(csp, "script-src 'self' 'unsafe-eval' 'unsafe-hashes' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=';") || !strings.Contains(csp, "frame-ancestors 'none'") {
 		t.Errorf("index CSP: %q", csp)
 	}
+	if !strings.Contains(r.header.Get("Permissions-Policy"), "unload=(self)") {
+		t.Errorf("index permissions policy: %q", r.header.Get("Permissions-Policy"))
+	}
 	if strings.Contains(body, "<script>") || strings.Contains(body, "<script type=\"text/javascript\">") {
 		t.Error("index has inline scripts")
 	}
