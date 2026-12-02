@@ -132,7 +132,7 @@ Done:
       by its full 10-minute timeout did not reproduce in 4 repeated walks and 5 suite runs; runs now
       keep traces per run with `--output test-results/run<N>`)
 
-## Phase 6: packaging and release — done (repository public, no release tag yet)
+## Phase 6: packaging and release — done (v0.1.0 released)
 
 - [x] Single binary with the UI embedded (`go build -tags embedui`, static with `CGO_ENABLED=0`;
       checked: index, stock files and ours served without any file directory)
@@ -153,7 +153,9 @@ Done:
 - [x] GitHub repository `yniverz/pve-multicluster` created **private** with the owner's go-ahead
       (2026-12-02), history checked for private data first
 - [x] Repository made public with the owner's go-ahead (2026-12-02); the hub's source link works
-- [ ] First release tag with binaries, image and `scripts/source-bundle.sh` archive (owner's decision)
+- [x] v0.1.0 released (2026-12-02): binaries for linux/darwin amd64/arm64, source archive,
+      SHA256SUMS (`scripts/release.sh`, `CHANGELOG.md`); the container image is not published to
+      a registry
 
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
 A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed
