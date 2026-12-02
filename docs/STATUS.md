@@ -41,7 +41,7 @@ Open in Phase 1:
       (Phase 4)
 - [x] Phase 1 wrap-up: README quick start, STATUS, decision log
 
-## Phase 2: multi-cluster core — in progress
+## Phase 2: multi-cluster core — done
 
 Done (tested in the browser with two mocks; e2e `07-multi.spec.ts`):
 - [x] Per-cluster context (`web/mc/context.js`): components, stores, proxies record their cluster;
@@ -67,8 +67,12 @@ Done (tested in the browser with two mocks; e2e `07-multi.spec.ts`):
       that used it (Create VM in "remote" loaded pools from "lab"); proxies are no longer stamped;
       lazily created headers/titles/tools/pickers take their container's or owner's cluster
 
-Open in Phase 2:
-- [ ] More dialogs per datacenter in e2e (hardware add, backup job, storage add, HA, firewall)
+- [x] E2E: add dialogs of the second datacenter (hard disk, network device, mount point, user,
+      backup job, HA resource, datacenter and node firewall rule) are stamped with it and load
+      from it
+
+Phase 2 is functionally complete: the full suite (20 tests, two datacenters) is green with no
+attribution fallbacks.
 - [x] Views other than Server View (Folder, Pool, Tag) with two roots (browser check)
 - [x] Non-modal window audit (O27): only the permission view window is non-modal; it keeps its
       cluster by the stamp

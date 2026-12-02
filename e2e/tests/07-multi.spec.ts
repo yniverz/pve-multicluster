@@ -204,3 +204,42 @@ test('an unreachable datacenter shows on its root, pauses and recovers', async (
 	expect(await fallbacks(page)).toEqual([]);
 	expect(errors).toEqual([]);
 });
+
+test('add dialogs of the second datacenter load from it', async ({ page }) => {
+	test.setTimeout(120_000);
+	const errors = watchErrors(page);
+	const reqs = watchRequests(page);
+	await readyAs(page);
+	await loginTo(page, 'remote');
+
+	// [tree node, tab, button, menu item or '', window title]
+	const dialogs: [string, string, string, string, RegExp][] = [
+		['qemu/100', 'hardware', 'Add', 'Hard Disk', /Add: Hard Disk/],
+		['qemu/100', 'hardware', 'Add', 'Network Device', /Add: Network Device/],
+		['lxc/200', 'resources', 'Add', 'Mount Point', /Create: Mount Point/],
+		['root', 'users', 'Add', '', /Add: User/],
+		['root', 'backup', 'Add', '', /Create: Backup Job/],
+		['root', 'ha', 'Add', '', /Add: Resource/],
+		['root', 'firewall', 'Add', '', /Add: Rule/],
+		['node/pve1', 'firewall', 'Add', '', /Add: Rule/],
+	];
+	for (const [id, tab, button, item, title] of dialogs) {
+		await select(page, `remote|${id}`);
+		await openTab(page, tab);
+		reqs.length = 0;
+		const content = page.locator('#content');
+		await content.getByRole('button', { name: button, exact: true }).locator('visible=true').first().click();
+		if (item) {
+			await page.locator('.x-menu-item-text').locator('visible=true').getByText(item, { exact: true }).click();
+		}
+		const win = page.locator('.x-window').filter({ hasText: title });
+		await expect(win, `${id} ${tab}`).toBeVisible();
+		await settle(page, 500);
+		expect(await page.evaluate(() => (window as any).MC.modal.at(-1)?.mcCluster), `${id} ${tab}`).toBe('remote');
+		await win.locator('.x-tool-close').click();
+		await expect(win).toBeHidden();
+		expect(reqs.filter((r) => r.cluster === 'lab' && !BACKGROUND.test(r.path)), `${id} ${tab}`).toEqual([]);
+	}
+	expect(await fallbacks(page)).toEqual([]);
+	expect(errors).toEqual([]);
+});
