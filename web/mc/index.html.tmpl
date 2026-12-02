@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}" data-lang="{{.Lang}}" data-consent="{{.Consent}}" data-uiversion="{{.UIVersion}}">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>PVE Multicluster</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+    <link rel="stylesheet" type="text/css" href="/pve2/ext6/theme-crisp/resources/theme-crisp-all.css?ver=7.0.0" />
+    <link rel="stylesheet" type="text/css" href="/pve2/ext6/crisp/resources/charts-all.css?ver=7.0.0" />
+    <link rel="stylesheet" type="text/css" href="/pve2/fa/css/font-awesome.css" />
+    <link rel="stylesheet" type="text/css" href="/pve2/font-logos/css/font-logos.css" />
+    <link rel="stylesheet" type="text/css" href="/pve2/css/ext6-pve.css?ver={{.ManagerVer}}" />
+    <link rel="stylesheet" type="text/css" href="/pwt/css/ext6-pmx.css?ver={{.PwtVer}}" />
+    {{- if .ThemeCSS}}
+    <link rel="stylesheet" type="text/css" {{if .ThemeMedia}}media="{{.ThemeMedia}}" {{end}}href="/pwt/themes/{{.ThemeCSS}}?ver={{.PwtVer}}" />
+    {{- end}}
+    <link rel="stylesheet" type="text/css" href="/mc/multicluster.css?ver={{.MCVer}}" />
+    {{- if .LangFile}}
+    <script type="text/javascript" src="/pve2/locale/pve-lang-{{.Lang}}.js?v={{.I18nVer}}"></script>
+    {{- else}}
+    <script type="text/javascript" src="/mc/gettext.js?ver={{.MCVer}}"></script>
+    {{- end}}
+    {{- if .Debug}}
+    <script type="text/javascript" src="/pve2/ext6/ext-all-debug.js?ver=7.0.0"></script>
+    <script type="text/javascript" src="/pve2/ext6/charts-debug.js?ver=7.0.0"></script>
+    {{- else}}
+    <script type="text/javascript" src="/pve2/ext6/ext-all.js?ver=7.0.0"></script>
+    <script type="text/javascript" src="/pve2/ext6/charts.js?ver=7.0.0"></script>
+    {{- end}}
+    <script type="text/javascript" src="/pve2/js/u2f-api.js"></script>
+    <script type="text/javascript" src="/qrcode.min.js"></script>
+    <script type="text/javascript" src="/mc/setup.js?ver={{.MCVer}}"></script>
+    <script type="text/javascript" src="/proxmoxlib.js?ver={{.PwtVer}}"></script>
+    <script type="text/javascript" src="/pve2/js/pvemanagerlib.js?ver={{.ManagerVer}}"></script>
+    {{- if .ExtLocale}}
+    <script type="text/javascript" src="/pve2/ext6/locale/locale-{{.Lang}}.js?ver=7.0.0"></script>
+    {{- end}}
+    <script type="text/javascript" src="/mc/multicluster.js?ver={{.MCVer}}"></script>
+  </head>
+  <body>
+    <!-- Fields required for history management -->
+    <form id="history-form" class="x-hidden">
+    <input type="hidden" id="x-history-field"/>
+    </form>
+  </body>
+</html>
