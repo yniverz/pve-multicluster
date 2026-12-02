@@ -141,13 +141,15 @@ status in `docs/STATUS.md`. A phase is not closed with known bugs.
    proxy, audit, TLS cert handling. Go tests green with `-race`; `go vet` clean.
 2. Hub serves the upstream static files (embedded at build time from the cache, verified against the
    lock), the index page and the console pages.
-3. Minimal override layer: URL prefix for one cluster, login window posting to the hub's cluster login
-   (`/hub/api/clusters/{id}/login` and `/login/tfa`, same parameters as `/access/ticket`, answer
-   without ticket and CSRF token), ticket renewal replaced (the hub renews; the UI only refreshes
+3. Minimal override layer (list O1–O11 in `docs/upstream-notes.md`): URL prefix, the stock login
+   window unchanged with the hub answering `POST /c/<id>/api2/{extjs,json}/access/ticket` itself
+   (same parameters, answer without ticket and CSRF token; TFA through a placeholder `PVE:!tfa!`
+   ticket carrying only the challenge), ticket renewal replaced (the hub renews; the UI only refreshes
    caps), cookie-based "logged in?" checks replaced, hub error envelopes shown like PVE errors
    (message, per-field errors).
-4. Unauthenticated PVE calls the login window needs (realm list, OpenID start) go through hub
-   endpoints.
+4. Unauthenticated PVE calls the login window needs: `GET …/access/domains` passes through the proxy
+   without credentials; OpenID `auth-url` / `login` are answered by the hub on the same paths
+   (flow bound to the hub session).
 5. Hub login: a stock-style ExtJS login window for the hub account (same look as the PVE login window),
    first-run setup (admin creation with the setup token, as the hub does today).
 6. Branding (D2).
@@ -256,3 +258,7 @@ status in `docs/STATUS.md`. A phase is not closed with known bugs.
 | 2026-12-02 | Proxmox has no release tags in git; sources are pinned to the "bump version to X" commit of each package. | That commit builds the released package. |
 | 2026-12-02 | pveproxy also serves `fonts-font-logos` (`/pve2/font-logos/`) and `libjs-qrcodejs` (`/qrcode.min.js`); both are added to the lock. The mobile UI packages (`pve-yew-mobile-*`) are not (D7). | Read from pveproxy's directory table on 9.3.1. |
 | 2026-12-02 | Licence check: all code is AGPL-3/GPL-3/MIT/MPL-2.0/BSD; the docs (GFDL-1.3), fonts (OFL-1.1, Unlicense) and noVNC images (CC BY-SA 3.0) are separate works shipped unchanged alongside (aggregation, as Proxmox ships them). No stop. | `debian/copyright` of each pinned package. |
+| 2026-12-02 | The decision log stays in this plan; no separate `docs/decisions.md`. | One place. |
+| 2026-12-02 | Login through the stock `LoginWindow`/`TfaLoginWindow`: the hub answers the PVE login paths under `/c/<id>/api2/…` itself instead of the UI calling `/hub/api/clusters/{id}/login`. | No logic override of the login windows (D8), TFA/WebAuthn/OpenID keep stock behaviour; secrets still stay on the hub (placeholder TFA ticket carries only the challenge). |
+| 2026-12-02 | Per-cluster globals become context-aware getters (dispatch context, else active cluster) instead of being swapped on selection. | One mechanism for globals and request attribution; non-modal windows of another cluster read their own cluster's values. |
+| 2026-12-02 | Console pages live at `/c/<cluster>/?console=…`; an injected script rewrites their absolute `/api2/` XHR/WebSocket URLs. | Their migration redirects navigate to `'?' + params` built from scratch, which would drop a query-string cluster; upstream console files stay untouched. |
