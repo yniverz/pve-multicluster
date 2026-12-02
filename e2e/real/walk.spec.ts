@@ -30,13 +30,21 @@ test('every object type and tab of a real cluster renders (read-only)', async ({
 		});
 		return out;
 	});
+	// name the step that starts a console session (termproxy / vncproxy / vncshell)
+	let step = 'start';
+	const consoles: string[] = [];
+	page.on('request', (rq) => {
+		if (/\/(termproxy|vncproxy|vncshell|spiceproxy)$/.test(new URL(rq.url()).pathname)) consoles.push(`${step}: ${rq.method()} ${new URL(rq.url()).pathname}`);
+	});
 	let visited = 0;
 	for (const [type, id] of Object.entries(ids)) {
+		step = `select ${type} ${id}`;
 		await select(page, id);
 		const tabs: string[] = await page.evaluate(() => Object.keys((window as any).Ext.getCmp('content').getLayout().getActiveItem().savedItems ?? {}));
 		for (const tab of tabs) {
 			// consoles open sessions on the cluster; the shell can run commands: not in a read-only walk
 			if (/console|jsconsole|consolejs/.test(tab)) continue;
+			step = `${type} ${id} tab ${tab}`;
 			await page.evaluate((cardId) => (window as any).Ext.getCmp('content').getLayout().getActiveItem().selectById(cardId), tab);
 			await settle(page, 800);
 			visited++;
@@ -44,6 +52,7 @@ test('every object type and tab of a real cluster renders (read-only)', async ({
 		}
 	}
 	console.log(`visited ${visited} tabs`);
+	expect(consoles, 'console sessions started by a read-only walk').toEqual([]);
 	expect(reqs.filter((x) => x.cluster !== cluster)).toEqual([]);
 	expect(reqs.filter((x) => x.method !== 'GET' && x.method !== 'WS')).toEqual([]);
 });

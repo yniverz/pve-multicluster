@@ -10,6 +10,7 @@ import (
 	"github.com/yniverz/pve-multicluster/internal/hub/auth"
 	"github.com/yniverz/pve-multicluster/internal/hub/cluster"
 	"github.com/yniverz/pve-multicluster/internal/hub/httpx"
+	"github.com/yniverz/pve-multicluster/internal/hub/pve"
 	"github.com/yniverz/pve-multicluster/internal/hub/ui"
 )
 
@@ -37,6 +38,10 @@ func (s *Server) handleConsolePage(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err == nil:
 		opts.PVEUser = cred.PVEUser
+		// a terminal ticket of a token login belongs to the token: xterm.js must name it
+		if t, ok := cred.Auth.(pve.Token); ok {
+			opts.PVEUser = t.ID
+		}
 	case errors.Is(err, cluster.ErrNoCredential):
 		// the page's API calls answer "login required" and it shows that
 	default:

@@ -240,7 +240,8 @@ func TestUIConsolePage(t *testing.T) {
 	// logged in with a token: the PVE identity is filled in
 	c.do("POST", "/hub/api/clusters/home/token", map[string]string{"tokenId": "root@pam!hub", "secret": "11111111-2222-3333-4444-555555555555"})
 	r = c.do("GET", "/c/home/?console=shell&xtermjs=1&node=pve1", nil)
-	if r.status != 200 || !strings.Contains(string(r.body), "PVE.UserName = 'root@pam';") || !strings.Contains(string(r.body), "/xtermjs/main.js") {
+	// (a token's terminal ticket belongs to the token: its full ID, escaped for the script)
+	if r.status != 200 || !strings.Contains(string(r.body), "PVE.UserName = 'root@pam!hub';") || !strings.Contains(string(r.body), "/xtermjs/main.js") {
 		t.Fatalf("xterm.js page: %d %s", r.status, r.body)
 	}
 
