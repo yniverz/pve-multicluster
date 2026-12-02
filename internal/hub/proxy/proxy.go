@@ -102,19 +102,19 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	t, err := ParsePath(r.URL.EscapedPath())
 	if err != nil {
-		httpx.WriteError(w, &httpx.Error{Status: http.StatusNotFound, Code: "invalid_path", Message: "not a proxied PVE API path"})
+		writeErr(w, r, &httpx.Error{Status: http.StatusNotFound, Code: "invalid_path", Message: "not a proxied PVE API path"})
 		return
 	}
 	// Sign-in calls answer with a PVE ticket and CSRF token, which must never reach the browser
 	// (hard rule 6, docs/security.md S8): the hub's own login endpoints handle them.
 	if api := strings.TrimPrefix(t.Path, "/api2/"+t.Format); r.Method == http.MethodPost && (api == "/access/ticket" || api == "/access/openid/login") {
-		httpx.WriteError(w, &httpx.Error{Status: http.StatusForbidden, Code: "not_through_proxy",
+		writeErr(w, r, &httpx.Error{Status: http.StatusForbidden, Code: "not_through_proxy",
 			Message: "sign in to a cluster through the hub (Settings → Clusters), not the proxy"})
 		return
 	}
 	client, ok := h.clusters.Client(t.Cluster)
 	if !ok {
-		httpx.WriteError(w, cluster.HTTPError(cluster.ErrUnknownCluster))
+		writeErr(w, r, cluster.HTTPError(cluster.ErrUnknownCluster))
 		return
 	}
 	cred, err := h.clusters.Credential(r.Context(), cur.User.ID, t.Cluster)
@@ -122,7 +122,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		err = nil // sent without credentials, as the stock login window does
 	}
 	if err != nil {
-		httpx.WriteError(w, cluster.HTTPError(err))
+		writeErr(w, r, cluster.HTTPError(err))
 		return
 	}
 	st := &requestState{client: client, cred: cred, target: t, remote: r.RemoteAddr}
@@ -168,26 +168,22 @@ func (h *Handler) modifyResponse(resp *http.Response) error {
 	h.audit(resp.Request, resp.StatusCode)
 	if resp.StatusCode == http.StatusUnauthorized && st != nil && st.cred.Mode == cluster.ModeTicket {
 		h.clusters.Invalidate(resp.Request.Context(), st.cred)
-		replaceWithError(resp, cluster.ErrLoginRequired)
+		replaceWithError(resp, formatOf(resp.Request.URL.EscapedPath()), cluster.ErrLoginRequired)
 	}
 	return nil
 }
 
-// replaceWithError swaps a PVE response for a hub error envelope.
-func replaceWithError(resp *http.Response, e *httpx.Error) {
-	body, _ := json.Marshal(struct {
-		Error *httpx.Error `json:"error"`
-	}{e})
-	body = append(body, '\n')
+// replaceWithError swaps a PVE response for a hub error (in PVE's format, see WriteError).
+func replaceWithError(resp *http.Response, format string, e *httpx.Error) {
+	hdr := http.Header{"Cache-Control": {"no-store"}, "Content-Type": {"application/json;charset=UTF-8"}}
+	b, _ := json.Marshal(errorBody(format, e, hdr))
 	resp.Body.Close()
-	resp.Body = io.NopCloser(bytes.NewReader(body))
-	resp.ContentLength = int64(len(body))
-	resp.StatusCode = e.Status
-	resp.Header = http.Header{
-		"Content-Type":   {"application/json; charset=utf-8"},
-		"Content-Length": {strconv.Itoa(len(body))},
-		"Cache-Control":  {"no-store"},
-	}
+	resp.Body = io.NopCloser(bytes.NewReader(b))
+	resp.ContentLength = int64(len(b))
+	resp.StatusCode = errorStatus(format, e)
+	resp.Status = strconv.Itoa(resp.StatusCode) + " " + http.StatusText(resp.StatusCode)
+	hdr.Set("Content-Length", strconv.Itoa(len(b)))
+	resp.Header = hdr
 }
 
 func (h *Handler) errorHandler(w http.ResponseWriter, r *http.Request, err error) {
@@ -196,11 +192,11 @@ func (h *Handler) errorHandler(w http.ResponseWriter, r *http.Request, err error
 		return // client went away
 	}
 	if errors.Is(err, pve.ErrUnreachable) {
-		httpx.WriteError(w, cluster.HTTPError(err))
+		writeErr(w, r, cluster.HTTPError(err))
 		return
 	}
 	h.log.Warn("proxy error", "path", r.URL.Path, "err", err)
-	httpx.WriteError(w, &httpx.Error{Status: http.StatusBadGateway, Code: "proxy_error", Message: "error talking to Proxmox VE"})
+	writeErr(w, r, &httpx.Error{Status: http.StatusBadGateway, Code: "proxy_error", Message: "error talking to Proxmox VE"})
 }
 
 // roundTripper sends the request through the cluster client chosen in

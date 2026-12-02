@@ -88,7 +88,12 @@ func (r result) data(t *testing.T, v any) {
 	}
 }
 
+// code is the hub's error code: from the envelope, or from the header of a hub error written in
+// PVE's format (under /c/<cluster>/api2/…).
 func (r result) code() string {
+	if c := r.header.Get("X-PVEMC-Error"); c != "" {
+		return c
+	}
 	var env struct {
 		Error struct{ Code string } `json:"error"`
 	}

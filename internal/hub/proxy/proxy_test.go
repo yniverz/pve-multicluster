@@ -79,13 +79,23 @@ func (e *env) do(t *testing.T, method, path string, body io.Reader, hdr map[stri
 	return resp
 }
 
+// errorCode returns the hub's error code of an answer: hub errors under /c/<cluster>/api2/… are
+// written in PVE's format with the code in a header (the body is checked to be PVE-shaped).
 func errorCode(t *testing.T, resp *http.Response) string {
 	t.Helper()
-	var env struct {
-		Error struct{ Code string } `json:"error"`
+	var body struct {
+		Message *string               `json:"message"`
+		Data    json.RawMessage       `json:"data"`
+		Error   struct{ Code string } `json:"error"`
 	}
-	_ = json.NewDecoder(resp.Body).Decode(&env)
-	return env.Error.Code
+	_ = json.NewDecoder(resp.Body).Decode(&body)
+	if c := resp.Header.Get(proxy.ErrorHeader); c != "" {
+		if body.Message == nil || string(body.Data) != "null" {
+			t.Fatalf("hub error %s is not in PVE's format", c)
+		}
+		return c
+	}
+	return body.Error.Code
 }
 
 func TestHeaderStrippingAndTicketInjection(t *testing.T) {
@@ -185,7 +195,11 @@ func TestTicketCallsRefused(t *testing.T) {
 	before := len(e.fake.Requests())
 	for _, p := range []string{"/c/home/api2/json/access/ticket", "/c/home/api2/extjs/access/ticket", "/c/home/api2/json/access/openid/login"} {
 		resp := e.do(t, http.MethodPost, p, strings.NewReader("username=root@pam&password=x"), map[string]string{"Content-Type": "application/x-www-form-urlencoded"})
-		if resp.StatusCode != http.StatusForbidden || errorCode(t, resp) != "not_through_proxy" {
+		want := http.StatusForbidden
+		if strings.Contains(p, "/extjs/") {
+			want = http.StatusOK // PVE's extjs format: errors in the body
+		}
+		if resp.StatusCode != want || errorCode(t, resp) != "not_through_proxy" {
 			t.Fatalf("%s: %d", p, resp.StatusCode)
 		}
 	}

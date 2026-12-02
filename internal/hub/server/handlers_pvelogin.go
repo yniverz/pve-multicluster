@@ -40,7 +40,7 @@ func (s *Server) handleClusterAPI(w http.ResponseWriter, r *http.Request) {
 			s.handlePVEOpenIDAuthURL(w, r, t)
 			return
 		case "/access/openid/login", "/access/tfa":
-			writePVEError(w, t.Format, &httpx.Error{Status: http.StatusForbidden, Code: "not_through_proxy",
+			proxy.WriteError(w, t.Format, &httpx.Error{Status: http.StatusForbidden, Code: "not_through_proxy",
 				Message: "this login step is done by the hub"})
 			return
 		}
@@ -54,7 +54,7 @@ func (s *Server) handlePVETicket(w http.ResponseWriter, r *http.Request, t proxy
 	cur, _ := auth.FromContext(r.Context())
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	if err := r.ParseForm(); err != nil {
-		writePVEError(w, t.Format, &httpx.Error{Status: http.StatusBadRequest, Code: "bad_request", Message: "invalid form"})
+		proxy.WriteError(w, t.Format, &httpx.Error{Status: http.StatusBadRequest, Code: "bad_request", Message: "invalid form"})
 		return
 	}
 	f := r.PostForm
@@ -63,13 +63,13 @@ func (s *Server) handlePVETicket(w http.ResponseWriter, r *http.Request, t proxy
 
 	switch {
 	case username == "" || len(username) > 128 || hasControl(username):
-		writePVEError(w, t.Format, httpx.FieldError("username", "property is missing and it is not optional"))
+		proxy.WriteError(w, t.Format, httpx.FieldError("username", "property is missing and it is not optional"))
 		return
 	case len(realm) > 32 || hasControl(realm):
-		writePVEError(w, t.Format, httpx.FieldError("realm", "invalid format"))
+		proxy.WriteError(w, t.Format, httpx.FieldError("realm", "invalid format"))
 		return
 	case password == "" || len(password) > 16384:
-		writePVEError(w, t.Format, httpx.FieldError("password", "property is missing and it is not optional"))
+		proxy.WriteError(w, t.Format, httpx.FieldError("password", "property is missing and it is not optional"))
 		return
 	}
 	var typ, response string
@@ -77,7 +77,7 @@ func (s *Server) handlePVETicket(w http.ResponseWriter, r *http.Request, t proxy
 		var ok bool
 		typ, response, ok = strings.Cut(password, ":")
 		if !ok || !cluster.ValidTFAType(typ) || response == "" {
-			writePVEError(w, t.Format, httpx.FieldError("password", "unsupported second factor"))
+			proxy.WriteError(w, t.Format, httpx.FieldError("password", "unsupported second factor"))
 			return
 		}
 	}
@@ -86,7 +86,7 @@ func (s *Server) handlePVETicket(w http.ResponseWriter, r *http.Request, t proxy
 	key := strconv.FormatInt(cur.User.ID, 10) + "\x00" + t.Cluster
 	if ok, wait := s.pveLogin.Take(key); !ok {
 		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
-		writePVEError(w, t.Format, &httpx.Error{Status: http.StatusTooManyRequests, Code: "rate_limited",
+		proxy.WriteError(w, t.Format, &httpx.Error{Status: http.StatusTooManyRequests, Code: "rate_limited",
 			Message: "too many login attempts, try again later"})
 		return
 	}
@@ -111,20 +111,20 @@ func (s *Server) handlePVETicket(w http.ResponseWriter, r *http.Request, t proxy
 	if err != nil {
 		s.record(r, store.AuditEntry{Action: "cluster_login_failed", Cluster: t.Cluster, PVEUser: clip(pveUser, 128),
 			Detail: detail, Status: statusOf(cluster.HTTPError(err))})
-		writePVEError(w, t.Format, loginError(err))
+		proxy.WriteError(w, t.Format, loginError(err))
 		return
 	}
 	if out.NeedTFA {
 		chal, _ := json.Marshal(out.Challenge)
 		// the stock window reads the challenge from the ticket: PVE:!tfa!<URI-encoded JSON>:…
-		writePVEData(w, t.Format, map[string]any{
+		proxy.WriteData(w, t.Format, map[string]any{
 			"username": pveUser,
 			"ticket":   "PVE:!tfa!" + encodeURIComponent(string(chal)) + ":0::hub-held",
 		})
 		return
 	}
 	s.record(r, store.AuditEntry{Action: "cluster_login", Cluster: t.Cluster, PVEUser: out.Credential.PVEUser, Detail: detail})
-	writePVEData(w, t.Format, map[string]any{
+	proxy.WriteData(w, t.Format, map[string]any{
 		"username":    out.Info.Username,
 		"cap":         out.Info.Cap,
 		"clustername": out.Info.ClusterName,
@@ -140,17 +140,17 @@ func (s *Server) handlePVEOpenIDAuthURL(w http.ResponseWriter, r *http.Request, 
 	cur, _ := auth.FromContext(r.Context())
 	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	if err := r.ParseForm(); err != nil {
-		writePVEError(w, t.Format, &httpx.Error{Status: http.StatusBadRequest, Code: "bad_request", Message: "invalid form"})
+		proxy.WriteError(w, t.Format, &httpx.Error{Status: http.StatusBadRequest, Code: "bad_request", Message: "invalid form"})
 		return
 	}
 	realm := r.PostForm.Get("realm")
 	if realm == "" || len(realm) > 32 || hasControl(realm) {
-		writePVEError(w, t.Format, httpx.FieldError("realm", "property is missing and it is not optional"))
+		proxy.WriteError(w, t.Format, httpx.FieldError("realm", "property is missing and it is not optional"))
 		return
 	}
 	if ok, wait := s.openidUser.Take(strconv.FormatInt(cur.User.ID, 10)); !ok {
 		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
-		writePVEError(w, t.Format, &httpx.Error{Status: http.StatusTooManyRequests, Code: "rate_limited",
+		proxy.WriteError(w, t.Format, &httpx.Error{Status: http.StatusTooManyRequests, Code: "rate_limited",
 			Message: "too many login attempts, try again later"})
 		return
 	}
@@ -161,10 +161,10 @@ func (s *Server) handlePVEOpenIDAuthURL(w http.ResponseWriter, r *http.Request, 
 		Redirect: s.openIDRedirect(r), Next: "/",
 	}, realm)
 	if err != nil {
-		writePVEError(w, t.Format, loginError(err))
+		proxy.WriteError(w, t.Format, loginError(err))
 		return
 	}
-	writePVEData(w, t.Format, authURL)
+	proxy.WriteData(w, t.Format, authURL)
 }
 
 // loginError maps a login failure to the error the stock window shows. PVE's own refusals keep
@@ -179,46 +179,6 @@ func loginError(err error) *httpx.Error {
 		return he
 	}
 	return &httpx.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error"}
-}
-
-// writePVEData answers in PVE's format: /api2/extjs → {"success":1,"data":…}, otherwise
-// {"data":…}.
-func writePVEData(w http.ResponseWriter, format string, data any) {
-	body := map[string]any{"data": data}
-	if format == "extjs" {
-		body["success"] = 1
-	}
-	writePVEJSON(w, http.StatusOK, body)
-}
-
-// writePVEError answers an error in PVE's format: /api2/extjs always with HTTP 200 and
-// success 0, message, status (a string, as PVE sends it) and per-field errors; /api2/json with
-// the HTTP status and {"message", "data": null, "errors"}.
-func writePVEError(w http.ResponseWriter, format string, e *httpx.Error) {
-	msg := e.Message
-	if !strings.HasSuffix(msg, "\n") {
-		msg += "\n"
-	}
-	body := map[string]any{"message": msg, "data": nil}
-	if len(e.Fields) > 0 {
-		body["errors"] = e.Fields
-	}
-	status := e.Status
-	if format == "extjs" {
-		body["success"] = 0
-		body["status"] = strconv.Itoa(e.Status)
-		status = http.StatusOK
-	}
-	writePVEJSON(w, status, body)
-}
-
-func writePVEJSON(w http.ResponseWriter, status int, body any) {
-	b, _ := json.Marshal(body)
-	h := w.Header()
-	h.Set("Content-Type", "application/json;charset=UTF-8")
-	h.Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	_, _ = w.Write(b)
 }
 
 // encodeURIComponent escapes like JavaScript's function of that name (decodeURIComponent in the
