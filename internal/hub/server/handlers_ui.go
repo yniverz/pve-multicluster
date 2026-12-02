@@ -25,6 +25,14 @@ var nodeNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]{0,62}$`)
 // handleConsolePage serves the stock noVNC / xterm.js console page for cluster {id}.
 func (s *Server) handleConsolePage(w http.ResponseWriter, r *http.Request) {
 	cur, _ := auth.FromContext(r.Context())
+	// A console page opens a shell or a guest console and can run a command given in its URL:
+	// only the hub's own pages (popup, embedded frame) or the address bar may open it, not a link
+	// from another site (the session cookie is sent with top-level navigations).
+	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
+		httpx.WriteError(w, &httpx.Error{Status: http.StatusForbidden, Code: "cross_site",
+			Message: "open consoles from the hub, not from a link on another site"})
+		return
+	}
 	id := r.PathValue("id")
 	if _, ok := s.clusters.Client(id); !ok {
 		httpx.WriteError(w, cluster.HTTPError(cluster.ErrUnknownCluster))

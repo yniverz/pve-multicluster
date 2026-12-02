@@ -32,7 +32,7 @@ const placeholderTicket = "PVE:hub-held"
 func (s *Server) handleClusterAPI(w http.ResponseWriter, r *http.Request) {
 	t, err := proxy.ParsePath(r.URL.EscapedPath())
 	if err == nil && r.Method == http.MethodPost {
-		switch strings.TrimPrefix(t.Path, "/api2/"+t.Format) {
+		switch t.API() {
 		case "/access/ticket":
 			s.handlePVETicket(w, r, t)
 			return

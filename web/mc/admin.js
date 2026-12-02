@@ -571,7 +571,10 @@
                             emptyText: gettext('All datacenters'),
                             width: 180,
                             editable: false,
-                            store: [['', gettext('All datacenters')]].concat([...MC.clusters.values()].map((c) => [c.id, c.name])),
+                            // names are admin input: the stock list template does not encode
+                            store: [['', gettext('All datacenters')]].concat(
+                                [...MC.clusters.values()].map((c) => [c.id, Ext.htmlEncode(c.name)]),
+                            ),
                             listeners: { change: () => me.reload() },
                         },
                         {

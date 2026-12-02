@@ -245,3 +245,14 @@ subscription notice per cluster after its login (`checked_command` in that clust
   `node/pve1`), hence tree-internal prefixes only.
 - Upgrades: overrides of `initComponent` (tree) and inline handlers are the brittle part; keep them
   small and diffable against upstream, and test each against the pinned version (Phase 6 procedure).
+
+## Version spread (checked 2026-12-02)
+
+The bundled UI (9.3.1) against a cluster reporting 9.1 (mock `--version 9.1`; walk of 137 tabs,
+`e2e/real/walk.spec.ts` with `REAL_COLLECT=1`): two views added after 9.1 show PVE's "not
+implemented" error, everything else works:
+- Datacenter → CPU Types (`GET /cluster/qemu/custom-cpu-models`)
+- Node → Updates → History (`GET /nodes/{node}/apt/history`)
+
+This rests on the mock's imitation of 9.1; check against a real older 9.x node when one is at
+hand. Hiding views per cluster version is not done (a version map to maintain for every release).

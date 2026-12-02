@@ -107,7 +107,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// Sign-in calls answer with a PVE ticket and CSRF token, which must never reach the browser
 	// (hard rule 6, docs/security.md S8): the hub's own login endpoints handle them.
-	if api := strings.TrimPrefix(t.Path, "/api2/"+t.Format); r.Method == http.MethodPost && (api == "/access/ticket" || api == "/access/openid/login") {
+	if LoginPath(t.API()) {
 		writeErr(w, r, &httpx.Error{Status: http.StatusForbidden, Code: "not_through_proxy",
 			Message: "sign in to a cluster through the hub (Settings → Clusters), not the proxy"})
 		return

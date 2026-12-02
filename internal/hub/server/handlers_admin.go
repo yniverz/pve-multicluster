@@ -190,6 +190,7 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
+	s.clusters.ForgetUser(u.ID)
 	s.record(r, store.AuditEntry{Action: "user_delete", Detail: "user " + u.Username})
 	httpx.WriteData(w, map[string]bool{"ok": true})
 }
@@ -206,27 +207,33 @@ func (s *Server) handleOwnPassword(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
+	// a user who signs in only through single sign-on or the proxy gets a password from an
+	// admin, never by themselves: else a stolen session (or a person the provider has dropped)
+	// would keep a way in that bypasses the provider
+	if !cur.User.HasPassword() {
+		httpx.WriteError(w, &httpx.Error{Status: http.StatusConflict, Code: "no_password",
+			Message: "this account signs in through single sign-on; an admin can set a password"})
+		return
+	}
 	if err := validateNewAccount(cur.User.Username, body.Password); err != nil {
 		httpx.WriteError(w, err)
 		return
 	}
-	if cur.User.HasPassword() {
-		ip := s.clientIP(r)
-		if ok, wait := s.loginIP.Take(ip); !ok {
-			writeRateLimited(w, wait)
-			return
-		}
-		ok, err := auth.VerifyPassword(cur.User.PasswordHash, body.Current)
-		if errors.Is(err, auth.ErrBusy) {
-			writeBusy(w)
-			return
-		}
-		if err != nil || !ok {
-			httpx.WriteError(w, httpx.FieldError("current", "wrong password"))
-			return
-		}
-		s.loginIP.Forgive(ip)
+	ip := s.clientIP(r)
+	if ok, wait := s.loginIP.Take(ip); !ok {
+		writeRateLimited(w, wait)
+		return
 	}
+	ok, verr := auth.VerifyPassword(cur.User.PasswordHash, body.Current)
+	if errors.Is(verr, auth.ErrBusy) {
+		writeBusy(w)
+		return
+	}
+	if verr != nil || !ok {
+		httpx.WriteError(w, httpx.FieldError("current", "wrong password"))
+		return
+	}
+	s.loginIP.Forgive(ip)
 	hash, err := s.hashPassword(w, body.Password)
 	if err != nil {
 		return

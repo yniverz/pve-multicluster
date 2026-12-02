@@ -51,8 +51,8 @@ from a request that also carries the shared secret.
 
 | # | Topic | Status |
 |---|---|---|
-| B1 | Index and console pages: CSP `script-src 'self' 'unsafe-eval'` plus hashes of the console pages' inline scripts. Ext JS compiles templates with `new Function`, hence `unsafe-eval`; no inline scripts in our index. The index also allows `'unsafe-hashes'` with the hash of the empty string: Ext JS's event feature detection sets `on<event>=""` attributes (no code can match that hash) | open: Phase 5 review |
-| B2 | Console pages are frameable by the hub itself (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`); everything else `DENY` | open: Phase 5 review |
+| B1 | Index and console pages: CSP `script-src 'self' 'unsafe-eval'` plus hashes of the console pages' inline scripts. Ext JS compiles templates with `new Function`, hence `unsafe-eval`; no inline scripts in our index. The index also allows `'unsafe-hashes'` with the hash of the empty string: Ext JS's event feature detection sets `on<event>=""` attributes (no code can match that hash) | reviewed (Phase 5, R7) |
+| B2 | Console pages are frameable by the hub itself (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`); everything else `DENY` | reviewed (Phase 5, R7) |
 | B3 | Upstream files are verified against `upstream/manifest.sha256` at every hub start; the hub refuses to start on any difference | fixed (test `TestUIRejectsChangedUpstream`) |
 
 ## Hub administration (Phase 4)
@@ -63,6 +63,18 @@ from a request that also carries the shared secret.
 | H2 | A password set by an admin ends all sessions of that user; a user's own change ends the user's other sessions and needs the current password (counted towards the per-IP sign-in limit) | fixed (`TestUserAdministration`, `TestOwnPassword`) |
 | H3 | Sign-in providers, trusted proxies and the public URL stay startup configuration; the administration shows them read-only and never reports secrets (OIDC client secret, proxy secret) | by design (decision log) |
 | H4 | A changed node address drops every user's login to that cluster (unchanged from the hub); the edit window says so | fixed |
+
+## Phase 5 review (2026-12-02, independent review of hub and browser layer)
+
+| # | Finding | Status |
+|---|---|---|
+| R1 | medium: PVE ignores a trailing slash when it routes, the hub's checks did not: `POST /c/<id>/api2/json/access/ticket/` reached PVE with the user's ticket and could return a fresh ticket to the browser (also an unlimited password-guessing channel) | fixed: comparisons use the normalised API path (`Target.API()`), the proxy refuses PVE's sign-in paths for every method (`TestTicketCallsRefused`, `TestStockLoginPathsWithTrailingSlash`) |
+| R2 | medium: a user without a password (single sign-on, proxy) could set one through `PUT /hub/api/session/password` and keep a way in that bypasses the provider | fixed: refused (`no_password`); only an admin sets a first password (`TestOwnPasswordNotForSSOOnlyUsers`) |
+| R3 | low: datacenter names unencoded in the audit log's datacenter list (HTML injection by an admin; CSP blocks scripts) | fixed |
+| R4 | low (as stock PVE): a console page with a command could be opened from a link on another site | fixed: console pages require `Sec-Fetch-Site` same-origin or none (`TestUIConsolePage`) |
+| R5 | low: user IDs are reused after a deletion; in-memory state (pending second factor, OpenID flows, login info) of a deleted user stayed | fixed: `Manager.ForgetUser` on deletion |
+| R6 | design: a request without any attribution went to the active datacenter even while a window of another datacenter was open (plan rule 5 allows the fallback only without such a window) | fixed: refused then; e2e still require no fallback at all |
+| R7 | checked fine: CSRF on all writes, admin checks, no secrets in answers or pages, cookie flags and session ends, rate limits, header allowlist, path validation, WebSocket origin check, CSP of index and console pages (B1, B2) | reviewed |
 
 ## Dependencies
 

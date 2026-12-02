@@ -112,6 +112,26 @@ Done (`web/mc/admin.js`, `internal/hub/server/handlers_admin.go`, e2e `09-admin.
 - [x] Per-datacenter consent text shown by the stock login window (closes the Phase 1 item)
 - [x] Full suite green: 26 e2e tests (two datacenters), Go tests with -race
 
+## Phase 5: hardening — in progress
+
+Done:
+- [x] Independent security review of hub and browser layer: six findings, all fixed with tests
+      (`docs/security.md` R1–R6: trailing-slash login path, password for SSO-only users, unencoded
+      names, cross-site console pages, reused user IDs, refusal of unattributed requests while a
+      window of another datacenter is open)
+- [x] Large trees: three datacenters, 1648 tree nodes (mock `big`, 1500 guests, 200 ms latency):
+      one tree update ~10 ms, full rebuild ~330 ms, search over all ~60 ms
+- [x] Node failover: a datacenter whose first node is down works through the second (reads and
+      writes); the real demo cluster was not reachable for a failover test on real nodes
+- [x] Version spread: 9.1 cluster, 2 of 137 views (added after 9.1) show PVE's "not implemented"
+      (`docs/upstream-notes.md`, "Version spread")
+- [x] Lost login while a dialog is open (e2e): login window over the dialog, the dialog keeps
+      working after the new login
+- [x] Console clean is asserted in every e2e test (`watchErrors`)
+
+Open in Phase 5:
+- [ ] Suite three times in a row without failures, then commit
+
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
 A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed
 (currently a ticket login of the PVE test user; see `CLAUDE.local.md`).

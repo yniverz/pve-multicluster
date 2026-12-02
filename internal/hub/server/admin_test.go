@@ -3,8 +3,14 @@
 package server_test
 
 import (
+	"context"
 	"fmt"
+	"net/http/httptest"
+	"net/url"
 	"testing"
+	"time"
+
+	"github.com/yniverz/pve-multicluster/internal/hub/auth"
 )
 
 type userOut struct {
@@ -151,5 +157,30 @@ func TestClusterOrderAndConsent(t *testing.T) {
 	a.do("GET", "/hub/api/settings", nil).data(t, &settings)
 	if settings.Startup.OIDC != nil || settings.Startup.TrustedProxies == nil {
 		t.Fatalf("startup config: %+v", settings)
+	}
+}
+
+func TestOwnPasswordNotForSSOOnlyUsers(t *testing.T) {
+	h := newHub(t, true)
+	h.admin()
+	ctx := context.Background()
+	u, err := h.st.CreateOIDCUser(ctx, "dana", "https://idp.example", "sub-1", false, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	cur, err := auth.NewSessions(h.st, false).Create(ctx, rec, u.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := h.client()
+	srvURL, _ := url.Parse(h.srv.URL)
+	c.c.Jar.SetCookies(srvURL, rec.Result().Cookies())
+	c.csrf = cur.Session.CSRF
+	if r := c.do("PUT", "/hub/api/session/password", map[string]string{"password": "a new password 1"}); r.status != 409 || r.code() != "no_password" {
+		t.Fatalf("SSO-only user set a password: %d %s", r.status, r.body)
+	}
+	if r := h.client().do("POST", "/hub/api/login", map[string]string{"username": "dana", "password": "a new password 1"}); r.status == 200 {
+		t.Fatal("password sign-in works for an SSO-only user")
 	}
 }

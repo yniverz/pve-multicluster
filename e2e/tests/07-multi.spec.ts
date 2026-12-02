@@ -241,3 +241,33 @@ test('add dialogs of the second datacenter load from it', async ({ page }) => {
 	expect(await fallbacks(page)).toEqual([]);
 	expect(errors).toEqual([]);
 });
+
+test('a lost login while a dialog is open: log in again, the dialog keeps working', async ({ page }) => {
+	// polling requests answered with 401 until the login window opens
+	const errors = watchErrors(page, [/response: 401 GET \/c\/lab\/api2\/json\//, /status of 401/]);
+	const reqs = watchRequests(page);
+	await readyAs(page);
+	await loginTo(page, 'remote');
+	await select(page, 'lab|qemu/100');
+	await page.getByRole('button', { name: 'Create VM' }).click();
+	const wizard = page.locator('.x-window').filter({ hasText: 'Create: Virtual Machine' });
+	await expect(wizard).toBeVisible();
+
+	const csrf = (await (await page.request.get('/hub/api/session')).json()).data.csrf;
+	expect((await page.request.delete('/hub/api/clusters/lab/credentials', { headers: { 'X-PVEMC-CSRF': csrf } })).ok()).toBeTruthy();
+	await expect(pveLoginWindow(page)).toContainText('Lab', { timeout: 15_000 });
+	await pveLogin(page);
+	await expect(wizard).toBeVisible();
+
+	// the wizard's node list loads from lab again
+	reqs.length = 0;
+	await page.evaluate(() => {
+		const w = (window as any).Ext.ComponentQuery.query('pveQemuCreateWizard')[0];
+		w.down('pveNodeSelector').getStore().load();
+	});
+	await expect.poll(() => reqs.filter((r) => r.cluster === 'lab' && r.path.endsWith('/nodes')).length).toBeGreaterThan(0);
+	expect(reqs.filter((r) => r.cluster === 'remote' && !BACKGROUND.test(r.path))).toEqual([]);
+	await wizard.locator('.x-tool-close').click();
+	expect(await fallbacks(page)).toEqual([]);
+	expect(errors).toEqual([]);
+});

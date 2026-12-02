@@ -138,3 +138,27 @@ func (m *Manager) dropClient(id string) {
 		old.Close()
 	}
 }
+
+// ForgetUser drops the in-memory state of a deleted user (pending second factors, OpenID realm
+// logins, cached login info): a later user who gets the same ID must not inherit it.
+func (m *Manager) ForgetUser(userID int64) {
+	m.tfaMu.Lock()
+	for k := range m.tfa {
+		if k.userID == userID {
+			delete(m.tfa, k)
+		}
+	}
+	for state, f := range m.openid {
+		if f.UserID == userID {
+			delete(m.openid, state)
+		}
+	}
+	m.tfaMu.Unlock()
+	m.infoMu.Lock()
+	for k := range m.info {
+		if k.userID == userID {
+			delete(m.info, k)
+		}
+	}
+	m.infoMu.Unlock()
+}

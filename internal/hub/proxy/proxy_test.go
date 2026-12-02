@@ -193,7 +193,9 @@ func TestResponsePassthroughAndSetCookieStripped(t *testing.T) {
 func TestTicketCallsRefused(t *testing.T) {
 	e := setup(t, "ticket")
 	before := len(e.fake.Requests())
-	for _, p := range []string{"/c/home/api2/json/access/ticket", "/c/home/api2/extjs/access/ticket", "/c/home/api2/json/access/openid/login"} {
+	// with a trailing slash too (PVE ignores it when it routes) and any method
+	for _, p := range []string{"/c/home/api2/json/access/ticket", "/c/home/api2/extjs/access/ticket", "/c/home/api2/json/access/openid/login",
+		"/c/home/api2/json/access/ticket/", "/c/home/api2/json/access/openid/login/", "/c/home/api2/json/access/openid/auth-url/"} {
 		resp := e.do(t, http.MethodPost, p, strings.NewReader("username=root@pam&password=x"), map[string]string{"Content-Type": "application/x-www-form-urlencoded"})
 		want := http.StatusForbidden
 		if strings.Contains(p, "/extjs/") {
@@ -202,6 +204,10 @@ func TestTicketCallsRefused(t *testing.T) {
 		if resp.StatusCode != want || errorCode(t, resp) != "not_through_proxy" {
 			t.Fatalf("%s: %d", p, resp.StatusCode)
 		}
+	}
+	resp := e.do(t, http.MethodGet, "/c/home/api2/json/access/ticket/", nil, nil)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("GET ticket/: %d", resp.StatusCode)
 	}
 	if n := len(e.fake.Requests()) - before; n != 0 {
 		t.Fatalf("%d refused calls reached PVE", n)

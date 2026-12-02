@@ -5,6 +5,8 @@ import { BACKGROUND, fallbacks, settle, treeReady, watchErrors, watchRequests } 
 // REAL_CLUSTER: the hub's ID of the real cluster; other datacenters of the hub may only poll
 // in the background while it is walked
 const cluster = process.env.REAL_CLUSTER ?? '';
+const collect = process.env.REAL_COLLECT === '1';
+const collected: string[] = [];
 
 async function select(page: Page, id: string) {
 	await page.evaluate((nodeId) => {
@@ -50,10 +52,19 @@ test('every object type and tab of a real cluster renders (read-only)', async ({
 			await page.evaluate((cardId) => (window as any).Ext.getCmp('content').getLayout().getActiveItem().selectById(cardId), tab);
 			await settle(page, 800);
 			visited++;
-			expect(errors, `after ${type} ${id} tab ${tab}`).toEqual([]);
+			if (collect) {
+				// REAL_COLLECT=1: list every tab with errors (version spread) instead of stopping
+				if (errors.length) collected.push(`${type} ${id} tab ${tab}: ${errors.splice(0).join(' / ')}`);
+			} else {
+				expect(errors, `after ${type} ${id} tab ${tab}`).toEqual([]);
+			}
 		}
 	}
 	console.log(`visited ${visited} tabs`);
+	if (collect) {
+		console.log(collected.length ? `tabs with errors:\n${collected.join('\n')}` : 'no tab with errors');
+		expect(collected).toEqual([]);
+	}
 	expect(consoles, 'console sessions started by a read-only walk').toEqual([]);
 	expect(reqs.filter((x) => x.cluster !== cluster && !BACKGROUND.test(x.path))).toEqual([]);
 	expect(reqs.filter((x) => x.method !== 'GET' && x.method !== 'WS')).toEqual([]);

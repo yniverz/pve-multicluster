@@ -25,6 +25,15 @@
         if (id && id !== MC.UNKNOWN) {
             return MC.resolve(id);
         }
+        // rule 5 of the plan: the active datacenter only while no window of another one is
+        // open; otherwise the request is refused (hard rule 7)
+        let foreign = Ext.ComponentQuery.query('window{isVisible()}').some(
+            (w) => w.mcCluster && w.mcCluster !== MC.ACTIVE && w.mcCluster !== MC.UNKNOWN && w.mcCluster !== MC.activeId,
+        );
+        if (foreign) {
+            MC.noteFallback('refused', options && options.url);
+            throw new Error(`PVE Multicluster: request without a datacenter refused (${options && options.url})`);
+        }
         MC.noteFallback('request', options && options.url);
         return MC.activeId;
     };

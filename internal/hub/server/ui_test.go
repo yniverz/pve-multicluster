@@ -246,6 +246,15 @@ func TestUIConsolePage(t *testing.T) {
 	}
 
 	// a node name that is not a node name is left out
+	// not from a link on another site; the hub's own pages and the address bar may
+	if r := c.do("GET", "/c/home/?console=shell&xtermjs=1&node=pve1", nil, "Sec-Fetch-Site", "cross-site"); r.status != 403 {
+		t.Fatalf("cross-site console page: %d", r.status)
+	}
+	for _, site := range []string{"same-origin", "none"} {
+		if r := c.do("GET", "/c/home/?console=shell&xtermjs=1&node=pve1", nil, "Sec-Fetch-Site", site); r.status != 200 {
+			t.Fatalf("%s console page: %d", site, r.status)
+		}
+	}
 	r = c.do("GET", "/c/home/?console=shell&xtermjs=1&node=%3Cscript%3E", nil)
 	if strings.Contains(string(r.body), "<script>-") || !strings.Contains(string(r.body), "<title> - PVE") {
 		t.Errorf("node name: %s", r.body)

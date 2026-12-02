@@ -26,6 +26,22 @@ type Target struct {
 
 var errBadPath = errors.New("proxy: invalid path")
 
+// API is the PVE API path without the /api2/{format} prefix and without a trailing slash, for
+// comparisons: PVE ignores a trailing slash when it routes, so a check must too.
+func (t Target) API() string {
+	return strings.TrimSuffix(strings.TrimPrefix(t.Path, "/api2/"+t.Format), "/")
+}
+
+// LoginPath reports whether api is one of PVE's sign-in paths, whose answers carry a ticket and
+// CSRF token: only the hub's own handlers may answer them, never the proxy (rule 6).
+func LoginPath(api string) bool {
+	switch api {
+	case "/access/ticket", "/access/openid/login", "/access/openid/auth-url":
+		return true
+	}
+	return false
+}
+
 // ParsePath parses the escaped request path "/c/{cluster}/api2/{format}/...".
 //
 // It guarantees that the result can only address /api2/{format}/... on a

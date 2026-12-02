@@ -255,3 +255,26 @@ func TestLoginInfoOfATokenLogin(t *testing.T) {
 		t.Fatalf("cap: %+v", info.Cap)
 	}
 }
+
+// PVE ignores a trailing slash when it routes: /access/ticket/ must not reach PVE with the
+// user's ticket (its answer would carry a fresh ticket to the browser).
+func TestStockLoginPathsWithTrailingSlash(t *testing.T) {
+	h := newHub(t, true)
+	c := h.admin()
+	addHome(t, h, c)
+	if r := c.form("/c/home/api2/extjs/access/ticket", url.Values{"username": {"root"}, "password": {"secret"}, "realm": {"pam"}}); r.status != 200 {
+		t.Fatalf("login: %d %s", r.status, r.body)
+	}
+	for _, p := range []string{"/c/home/api2/json/access/ticket/", "/c/home/api2/extjs/access/ticket/", "/c/home/api2/json/access/openid/login/"} {
+		r := c.form(p, url.Values{"username": {"root@pam"}, "password": {"secret"}})
+		body := strings.ReplaceAll(string(r.body), "PVE:hub-held", "")
+		if strings.Contains(body, "PVE:") || strings.Contains(body, "CSRFPreventionToken") {
+			t.Fatalf("%s: a PVE ticket reached the browser: %s", p, r.body)
+		}
+	}
+	for _, req := range h.fake.Requests() {
+		if strings.HasPrefix(req.Path, "/api2/json/access/ticket/") || strings.HasPrefix(req.Path, "/api2/extjs/access/ticket/") {
+			t.Fatalf("trailing-slash login path reached PVE: %+v", req)
+		}
+	}
+}
