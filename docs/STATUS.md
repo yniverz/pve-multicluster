@@ -154,8 +154,10 @@ Done:
       (2026-12-02), history checked for private data first
 - [x] Repository made public with the owner's go-ahead (2026-12-02); the hub's source link works
 - [x] v0.1.0 released (2026-12-02): binaries for linux/darwin amd64/arm64, source archive,
-      SHA256SUMS (`scripts/release.sh`, `CHANGELOG.md`); the container image is not published to
-      a registry
+      SHA256SUMS (`scripts/release.sh`, `CHANGELOG.md`)
+- [x] Container image `ghcr.io/yniverz/pve-multicluster:0.1.0` / `:latest` (linux/amd64, arm64),
+      public, built by `.github/workflows/release-image.yml` (on every version tag; v0.1.0 by a
+      manual run from its tag)
 
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
 A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed
