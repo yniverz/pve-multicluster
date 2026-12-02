@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test, type Page } from '@playwright/test';
 import {
+	BACKGROUND,
 	fallbacks,
 	mockOutage,
 	mockRequests,
@@ -22,9 +23,6 @@ import {
 // goes to the cluster of the object it is about; logins, logouts and lost logins are per
 // datacenter; a reload returns to the same object.
 
-// requests a datacenter makes in the background, whichever datacenter is shown: resource
-// polling, the version task, and the realm list read after its login data is renewed
-const BACKGROUND = /\/api2\/json\/(cluster\/resources|nodes\/[^/]+\/version|access\/domains)$/;
 
 /** Makes sure a second datacenter is logged in (as root@pam), through its tree root. */
 async function loginTo(page: Page, cluster: string) {

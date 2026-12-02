@@ -15,6 +15,7 @@
     MC.installBranding();
     MC.defineTree();
     MC.installWorkspace();
+    MC.installGlobalParts();
     MC.defineHubWindows();
 
     // The user menu gets "Sign out of hub" below the stock "Logout" (which logs out of the

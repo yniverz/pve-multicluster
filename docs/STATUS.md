@@ -80,9 +80,24 @@ attribution fallbacks.
       15 s (`GET /hub/api/clusters/{id}/reachable`, always 200); background datacenters never pop
       error dialogs
 
-Known, for Phase 3: the bottom task/log panel and the header search follow the active datacenter
-(Phase 3 merges tasks across clusters and searches all); the user menu's TFA/password items follow
-the last login, not the active datacenter.
+## Phase 3: the global parts — done
+
+Done (`web/mc/global.js`, e2e `08-global.spec.ts`):
+- [x] Merged task list and cluster log with a Datacenter column; a task opens in its cluster;
+      a logged-out datacenter's entries leave the list; the shutdown window finds running tasks
+      of its own cluster
+- [x] Header search across all logged-in datacenters with a Datacenter column; click and Enter
+      select the object in its datacenter; context menus act in the result's datacenter
+- [x] User menu (user name, Password/TFA items), version, Create VM/CT follow the active datacenter
+- [x] Consoles: popup and embedded URLs carry the cluster (`/c/<id>/?console=…`; checked for a
+      second datacenter's node shell in the browser)
+
+- [x] Subscription check per datacenter after its login (e2e: the check goes to that datacenter)
+- [x] Real demo cluster (ticket + TOTP login of the PVE test user) next to a mock as second
+      datacenter: read-only walk of 114 tabs clean, every request to the demo cluster except the
+      mock's background polling, no fallbacks (`e2e/real/walk.spec.ts` with `REAL_CLUSTER=demo`)
+- [x] Full suite green: 23 tests, two datacenters (run it alone: the real walk and the suite share
+      `e2e/test-results/`)
 
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
 A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed

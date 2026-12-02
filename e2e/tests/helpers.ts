@@ -93,6 +93,10 @@ export async function treeReady(page: Page, cluster = 'lab') {
 	await expect(root).not.toContainText('not logged in');
 }
 
+/** Requests a datacenter makes in the background whichever datacenter is shown: resource, task
+ *  and log polling, and what follows its login data renewal (version, cluster options, realms). */
+export const BACKGROUND = /\/api2\/(json|extjs)\/(cluster\/(resources|tasks|log|options)|nodes\/[^/]+\/version|access\/domains)$/;
+
 /** The requests a mock cluster received (its request log), optionally after a sequence number. */
 export async function mockRequests(cluster: string, since = 0): Promise<{ seq: number; method: string; path: string }[]> {
 	const url = CLUSTERS.find((c) => c.id === cluster)!.url;

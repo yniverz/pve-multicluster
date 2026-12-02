@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test, type Page } from '@playwright/test';
-import { settle, treeReady, watchErrors, watchRequests } from '../tests/helpers';
+import { BACKGROUND, fallbacks, settle, treeReady, watchErrors, watchRequests } from '../tests/helpers';
 
+// REAL_CLUSTER: the hub's ID of the real cluster; other datacenters of the hub may only poll
+// in the background while it is walked
 const cluster = process.env.REAL_CLUSTER ?? '';
 
 async function select(page: Page, id: string) {
@@ -18,9 +20,9 @@ test('every object type and tab of a real cluster renders (read-only)', async ({
 	const r = await page.request.post('/hub/api/login', { data: { username: process.env.REAL_HUB_USER, password: process.env.REAL_HUB_PASS } });
 	expect(r.ok()).toBeTruthy();
 	await page.goto('/');
+	await treeReady(page, cluster);
+	await select(page, `${cluster}|root`);
 	await page.waitForFunction(() => (window as any).PVE?.data?.ResourceStore?.getCount() > 0);
-	const clusterName = await page.evaluate(() => (window as any).PVE.ClusterName);
-	await treeReady(page, clusterName);
 	const ids: Record<string, string> = await page.evaluate(() => {
 		const out: Record<string, string> = { root: 'root' };
 		(window as any).PVE.data.ResourceStore.each((r: any) => {
@@ -39,7 +41,7 @@ test('every object type and tab of a real cluster renders (read-only)', async ({
 	let visited = 0;
 	for (const [type, id] of Object.entries(ids)) {
 		step = `select ${type} ${id}`;
-		await select(page, id);
+		await select(page, `${cluster}|${id}`);
 		const tabs: string[] = await page.evaluate(() => Object.keys((window as any).Ext.getCmp('content').getLayout().getActiveItem().savedItems ?? {}));
 		for (const tab of tabs) {
 			// consoles open sessions on the cluster; the shell can run commands: not in a read-only walk
@@ -53,6 +55,7 @@ test('every object type and tab of a real cluster renders (read-only)', async ({
 	}
 	console.log(`visited ${visited} tabs`);
 	expect(consoles, 'console sessions started by a read-only walk').toEqual([]);
-	expect(reqs.filter((x) => x.cluster !== cluster)).toEqual([]);
+	expect(reqs.filter((x) => x.cluster !== cluster && !BACKGROUND.test(x.path))).toEqual([]);
 	expect(reqs.filter((x) => x.method !== 'GET' && x.method !== 'WS')).toEqual([]);
+	expect(await fallbacks(page)).toEqual([]);
 });

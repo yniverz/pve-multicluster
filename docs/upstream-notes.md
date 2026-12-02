@@ -220,6 +220,9 @@ Phase 2 (multi-cluster core):
 | O26 | `PVE.StateProvider` | `rid` carries the cluster (`<cluster>|<id>`) | old hashes without cluster → first cluster |
 | O27 | Non-modal windows | audited 9.3.1: only the permission view window (`PVE.dc.PermissionView`, pwt `Proxmox.PermissionView`) is non-modal; every window carries the cluster it was opened in (O20), so it keeps requesting from its cluster after a switch; nothing is closed on a switch | new non-modal windows in later versions (re-run the audit on upgrades) |
 | O28 | `PVE.Workspace` logout menu | "Logout" (this datacenter) and "Sign out of hub" | |
+| O29 | `PVE.dc.Tasks`, `PVE.dc.Log` (replaced `initComponent`, `web/mc/global.js`) | stock code with a merged per-cluster store, Datacenter column; tasks open in their cluster | stock column changes on upgrades |
+| O30 | `PVE.form.GlobalSearchField` (`grid` config, `loadValues`, `selectAndHide`) | results from every cluster's resource store, Datacenter column, picks and context menus in the result's cluster | |
+| O31 | `Ext.data.StoreManager.lookup('pve-cluster-tasks')` | the context cluster's task store (`PVE.window.GuestStop`) | other store-ID lookups on upgrades |
 
 Phase 3 (global parts): `PVE.dc.Tasks`, `PVE.dc.Log` (merged stores + Datacenter column),
 `PVE.form.GlobalSearchField` (store over all clusters, Datacenter column, select in the right root),

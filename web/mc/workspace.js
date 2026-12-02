@@ -124,6 +124,12 @@
                     if (MC.resolve(me.mcContentCluster) === cid) {
                         me.setContent(null);
                     }
+                    // its tasks and log entries leave the merged bottom panel
+                    for (const merged of [MC.tasks, MC.clusterLog]) {
+                        if (merged) {
+                            merged.mcDrop(cid);
+                        }
+                    }
                 } finally {
                     MC.ctxStack.pop();
                 }
@@ -199,6 +205,7 @@
                 let me = this;
                 me.updateUserInfo();
                 me.updateVersionInfo();
+                MC.updateUserMenu(me);
                 let sp = Ext.state.Manager.getProvider();
                 MC.withCluster(MC.ACTIVE, () => sp.fireEvent('statechange', sp, 'GuiCap', sp.get('GuiCap')));
             },
@@ -231,6 +238,10 @@
                 me.callParent(arguments);
                 if (loginData) {
                     me.mcLoadVersion(MC.currentId());
+                    // stock set the user menu for this login's realm; it shows the active one's
+                    if (MC.currentId() !== MC.activeId) {
+                        MC.updateUserMenu(me);
+                    }
                 }
             },
 
