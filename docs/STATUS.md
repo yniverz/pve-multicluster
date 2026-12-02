@@ -132,7 +132,7 @@ Done:
       by its full 10-minute timeout did not reproduce in 4 repeated walks and 5 suite runs; runs now
       keep traces per run with `--output test-results/run<N>`)
 
-## Phase 6: packaging and release — done (v0.1.0 released)
+## Phase 6: packaging and release — done (latest release v0.1.2: new logo and wordmark)
 
 - [x] Single binary with the UI embedded (`go build -tags embedui`, static with `CGO_ENABLED=0`;
       checked: index, stock files and ours served without any file directory)
