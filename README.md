@@ -5,8 +5,8 @@ resource tree shows one **Datacenter** root per connected cluster, and everythin
 as if you were logged in to that cluster. A single Go binary (the hub) serves the interface and
 proxies each cluster's API; PVE tickets stay on the hub.
 
-**Status:** feature-complete, not yet released. See `docs/STATUS.md`; deployment in
-`docs/deploy.md`.
+**Status:** v0.1.0, the first release ([releases](https://github.com/yniverz/pve-multicluster/releases),
+`CHANGELOG.md`). Deployment: `docs/deploy.md`.
 
 ## How it works
 

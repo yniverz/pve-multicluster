@@ -59,7 +59,9 @@ Read `docs/PLAN.md` (decisions D1–D9, phases, decision log), `docs/STATUS.md` 
   admin / "dev password 1", registers both clusters); after Go changes `sh scripts/dev-restart.sh hub`. Mock users root@pam/mockpass,
   alice@pve/alicepass (TOTP 123456).
 
-- Release: `CGO_ENABLED=0 go build -tags embedui -trimpath -ldflags "-X main.version=<v>" ./cmd/pve-multicluster`,
+- Release: `sh scripts/release.sh <v>` at the tag (archives for four platforms, source archive,
+  SHA256SUMS in `dist/`), then `gh release create`. Single pieces:
+  `CGO_ENABLED=0 go build -tags embedui -trimpath -ldflags "-X main.version=<v>" ./cmd/pve-multicluster`,
   `docker build --build-arg VERSION=<v> .`, `sh scripts/source-bundle.sh <v>` (AGPL source archive);
   new PVE release: `python3 -I scripts/upstream-update.py [--dry-run]`, then `docs/upstream-update.md`.
 - Walk a real (or any) hub's datacenter read-only: in `e2e/`, `REAL_HUB=… REAL_CLUSTER=<id>
