@@ -4,6 +4,8 @@
 
 - Container image published for every release: `ghcr.io/yniverz/pve-multicluster:<version>` and
   `:latest` (linux/amd64, linux/arm64); v0.1.0 was published afterwards from its tag.
+- Container image: `/data` belongs to the image's user (65532). A new named volume was root-owned
+  before, and the hub stopped at start with `chmod /data: operation not permitted`.
 
 ## v0.1.0 (2026-12-02)
 
