@@ -32,8 +32,12 @@ Done (tested):
       console user for tokens
 
 Open in Phase 1:
-- [ ] Ticket-login checks on the real cluster (node shell, TFA) need the root password, which the
-      assistant does not type: the owner checks them by hand, or a dedicated test user is created
+- [ ] Ticket-login checks on the real cluster (node shell, TFA, a few writes): the owner allowed
+      any change on the demo cluster (2026-12-02). Plan: create a PVE test user (
+      Administrator on `/`, generated password in a git-ignored file under `data/`,
+      noted in `CLAUDE.local.md`) with the API token, log in to it through the dev-real hub
+      (port 18081) in the browser, check node shell, CT/VM consoles, TFA (add a TOTP to the test
+      user), then continue. Do this first after the compact, then Phase 2.
 - [ ] Per-cluster consent text (stock shows datacenter.cfg `consent-text` before login): not
       readable without a login; proposal: a per-cluster consent text in the hub's cluster settings
       (Phase 4)
