@@ -161,13 +161,13 @@ func TestSDNPrefixListsAndRouteMaps(t *testing.T) {
 	if strings.Join(toStrings(v["entries"]), " ") != "action=permit,prefix=10.0.0.0/8,le=24,seq=5 action=deny,prefix=0.0.0.0/0,seq=50" {
 		t.Fatalf("verbose %v", v)
 	}
-	e.mustOK(e.do("POST", P+"/pl1/entries", a, url.Values{"action": {"permit"}, "prefix": {"192.168.0.0/16"}, "ge": {"20"}, "le": {"24"}}))
+	e.mustOK(e.do("POST", P+"/pl1/entries", a, url.Values{"action": {"permit"}, "prefix": {"172.16.0.0/16"}, "ge": {"20"}, "le": {"24"}}))
 	en := e.mustOK(e.do("GET", P+"/pl1/entries/55", a, nil)).dataMap(t)
 	if en["ge"] != float64(20) || en["seq"] != float64(55) {
 		t.Fatalf("entry %v", en)
 	}
 	wantErr(t, e.do("POST", P+"/pl1/entries", a, url.Values{"action": {"permit"}, "prefix": {"10.1.0.0/16"}, "seq": {"50"}}), 500, "entry with sequence number 50 already exists!")
-	wantErr(t, e.do("POST", P+"/pl1/entries", a, url.Values{"action": {"permit"}, "prefix": {"192.168.0.0/16"}, "ge": {"12"}}), 500, "Prefix >= must not be less than 16")
+	wantErr(t, e.do("POST", P+"/pl1/entries", a, url.Values{"action": {"permit"}, "prefix": {"172.16.0.0/16"}, "ge": {"12"}}), 500, "Prefix >= must not be less than 16")
 	wantErr(t, e.do("POST", P+"/pl1/entries", a, url.Values{"action": {"permit"}, "prefix": {"10.1.0.0/16"}, "ge": {"24"}, "le": {"20"}}), 500, "Prefix >= (24) must not be greater than Prefix <= (20)")
 	wantErr(t, e.do("POST", P, a, url.Values{"id": {"pl1"}}), 500, "prefix list already exists in configuration: pl1")
 	// removing seq renumbers the entry and moves it to the end

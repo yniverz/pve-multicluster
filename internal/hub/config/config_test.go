@@ -41,7 +41,7 @@ func TestErrors(t *testing.T) {
 		t.Error("extra argument accepted")
 	}
 	// development mode only on loopback
-	for _, l := range []string{":8080", "0.0.0.0:8080", "192.168.1.5:8080"} {
+	for _, l := range []string{":8080", "0.0.0.0:8080", "192.0.2.5:8080"} {
 		if _, err := Parse([]string{"--insecure-dev", "--listen", l}, env(nil), io.Discard); err == nil {
 			t.Errorf("--insecure-dev on %s accepted", l)
 		}
@@ -63,8 +63,8 @@ func TestErrors(t *testing.T) {
 }
 
 func TestTrustedProxies(t *testing.T) {
-	c, err := Parse([]string{"--trusted-proxies", "10.0.0.1, 192.168.0.0/16,fd00::/8"}, env(nil), io.Discard)
-	if err != nil || len(c.TrustedProxies) != 3 || c.TrustedProxies[0].String() != "10.0.0.1/32" || c.TrustedProxies[1].String() != "192.168.0.0/16" {
+	c, err := Parse([]string{"--trusted-proxies", "10.0.0.1, 198.51.100.0/24,fd00::/8"}, env(nil), io.Discard)
+	if err != nil || len(c.TrustedProxies) != 3 || c.TrustedProxies[0].String() != "10.0.0.1/32" || c.TrustedProxies[1].String() != "198.51.100.0/24" {
 		t.Fatalf("%v %v", c.TrustedProxies, err)
 	}
 	if _, err := Parse([]string{"--trusted-proxies", "nope"}, env(nil), io.Discard); err == nil {

@@ -623,7 +623,7 @@ func (b *builder) jobs() {
 func (b *builder) single() {
 	st := b.st
 	st.clusterID = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
-	b.addNode("edge1", 1, "192.168.10.2", "Intel(R) N305", 1, 8, 8, 32*gib, 41*24*time.Hour)
+	b.addNode("edge1", 1, "10.0.10.2", "Intel(R) N305", 1, 8, 8, 32*gib, 41*24*time.Hour)
 	b.addStorage(&storage{ID: "local", Type: "dir", Content: "iso,vztmpl,backup,snippets", Total: 98 * gib, BaseUsed: 14 * gib,
 		Extra: map[string]any{"path": "/var/lib/vz"}})
 	b.addStorage(&storage{ID: "local-zfs", Type: "zfspool", Content: "images,rootdir", Total: 1800 * gib, BaseUsed: 20 * gib,
@@ -670,7 +670,7 @@ func (b *builder) single() {
 		"hostname": "pihole", "arch": "amd64", "ostype": "debian", "cores": "1", "memory": "512", "swap": "512",
 		"unprivileged": "1", "features": "nesting=1", "onboot": "1", "tags": "dns;network",
 	}, withLoad(0.02, 0.3))
-	g.Config["net0"] = b.ctNIC("gw=192.168.10.1,ip=192.168.10.53/24")
+	g.Config["net0"] = b.ctNIC("gw=10.0.10.1,ip=10.0.10.53/24")
 	b.disk(g, "rootfs", "local-zfs", 4, "")
 
 	g = b.newGuest("lxc", 201, "edge1", true, map[string]string{

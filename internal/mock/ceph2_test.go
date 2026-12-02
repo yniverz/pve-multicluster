@@ -156,7 +156,7 @@ func TestCephInstallAndInit(t *testing.T) {
 	}
 	wantErr(t, e.do("GET", N+"/status", a, nil), 500, "pveceph configuration not initialized")
 	wantErr(t, e.do("POST", N+"/init", a, url.Values{"network": {"10.0.0.0/33"}}), 400, "valid CIDR")
-	e.mustOK(e.do("POST", N+"/init", a, url.Values{"network": {"192.168.10.0/24"}, "size": {"3"}, "min_size": {"2"}}))
+	e.mustOK(e.do("POST", N+"/init", a, url.Values{"network": {"10.0.10.0/24"}, "size": {"3"}, "min_size": {"2"}}))
 	wantErr(t, e.do("POST", N+"/init", a, nil), 500, "already exists")
 	if exit, _ := runTask(t, e, a, e.do("POST", N+"/mon/"+n, a, nil)); exit != "OK" {
 		t.Fatal(exit)
@@ -168,7 +168,7 @@ func TestCephInstallAndInit(t *testing.T) {
 	if h["checks"].(map[string]any)["TOO_FEW_OSDS"] == nil {
 		t.Fatalf("health %v", h)
 	}
-	if !strings.Contains(e.mustOK(e.do("GET", N+"/cfg/raw", a, nil)).data().(string), "public_network = 192.168.10.0/24") {
+	if !strings.Contains(e.mustOK(e.do("GET", N+"/cfg/raw", a, nil)).data().(string), "public_network = 10.0.10.0/24") {
 		t.Fatal("network")
 	}
 	if _, ok := poolNames2(t, e, a, n)[".mgr"]; !ok {
