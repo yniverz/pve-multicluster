@@ -267,7 +267,7 @@ func renderConsole(src []byte, opts ConsoleOptions) ([]byte, error) {
 		return nil, fmt.Errorf("console template: unknown placeholders %v", unknown)
 	}
 	// D2: no Proxmox name as branding in the title (noVNC / xterm.js replace it at runtime anyway)
-	out = bytes.Replace(out, []byte("- Proxmox Console</title>"), []byte("- PVE Multicluster Console</title>"), 1)
+	out = bytes.Replace(out, []byte("- Proxmox Console</title>"), []byte("- PVE MultiCluster Console</title>"), 1)
 	head := []byte("<head>")
 	i := bytes.Index(out, head)
 	if i < 0 {

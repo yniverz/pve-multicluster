@@ -12,7 +12,7 @@ decision log at the end.
 | # | Decision | Why |
 |---|----------|-----|
 | D1 | **Fork the stock UI; the project is AGPL-3.0-or-later with public source.** | Only a fork is truly identical and stays identical through upstream releases. The UI code (pve-manager, proxmox-widget-toolkit) is AGPL-3, so the whole project is too. |
-| D2 | **No Proxmox name or logo as branding.** Header, page title, favicon and login window say "PVE Multicluster"; the logo becomes plain text. Functional mentions ("Proxmox VE" in help texts, docs) stay. README states the project is not affiliated with Proxmox Server Solutions GmbH. | Trademark. "PVE" is used only to say what it works with. |
+| D2 | **No Proxmox name or logo as branding.** Header, page title, favicon and login window say "PVE MultiCluster"; the logo becomes plain text. Functional mentions ("Proxmox VE" in help texts, docs) stay. README states the project is not affiliated with Proxmox Server Solutions GmbH. | Trademark. "PVE" is used only to say what it works with. |
 | D3 | **Hub code is reused from the owner's earlier hub** (Go: proxy, TLS pinning, node failover, encrypted credentials, hub users, OIDC / trusted-proxy sign-in, audit log, mock PVE). It is copied, not forked: no history, renamed everywhere (module, binary, env vars, cookies, token prefixes, comments). Parts the stock UI does not use are dropped. The origin is never mentioned. | Solved, tested work; the owner holds the copyright and chose to publish it here. |
 | D4 | **Sign-in:** hub account first; opening a datacenter you are not logged in to shows the stock PVE login window for that cluster (realms, TFA, WebAuthn, OpenID as stock). The hub keeps the PVE ticket and CSRF token server-side, encrypted; the browser never sees them. | Owner's choice. Matches the hub's existing model. |
 | D5 | **Bottom panel (Tasks, Cluster log)** merges all clusters, with an extra **Datacenter** column. | Owner's choice. |
@@ -102,7 +102,7 @@ The stock UI assumes one cluster: one resource store, one user, one set of capab
 - **Top bar:** search covers all clusters (results show the datacenter); "Create VM/CT" use the
   active datacenter (the wizard's node list is that cluster's); the user menu shows the active
   datacenter's user, with "Logout" (this datacenter) and "Sign out of hub"; a new entry opens the hub
-  administration (clusters, hub users, settings) for hub admins; the header shows "PVE Multicluster"
+  administration (clusters, hub users, settings) for hub admins; the header shows "PVE MultiCluster"
   and the active datacenter's PVE version where stock shows its version.
 
 ## Phases
@@ -281,3 +281,4 @@ status in `docs/STATUS.md`. A phase is not closed with known bugs.
 | 2026-12-02 | The running hub links to its source through `--source-url` (default this project's GitHub path), shown on the hub login window and in About; `GET /hub/api/about` is public. | AGPL-3.0 section 13 covers every user of the network service, signed in or not; a modified build must point the link at its own source. |
 | 2026-12-02 | Container image: Python stage fetches and verifies the upstream files, Go stage builds a static binary (`CGO_ENABLED=0`, pure-Go SQLite), runtime `gcr.io/distroless/static-debian12:nonroot` with `/data` as volume and HTTPS (`--tls auto`) on 8443. | Smallest attack surface; the build cannot ship unverified upstream files. |
 | 2026-12-02 | `scripts/upstream-update.py` edits the lock values in place (version, URL, SHA-256 from the repository index, "bump version to" commit) and reviews changes of the watched upstream files; the GitHub repository is not created and nothing is pushed until the owner says so. | Small, reviewable lock diffs; the owner decides about publishing. |
+| 2026-12-02 | Logo: an orange hub (`#e57000`, the stock UI's accent) with four clusters around it, an original mark (no Proxmox logo or symbol); the product name is spelled "PVE MultiCluster", the header shows the mark and the name with an orange M and C. The repository and binary stay `pve-multicluster`. | Owner's choice of concept B; the orange letters echo the stock look without using Proxmox's marks (D2). |

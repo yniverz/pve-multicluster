@@ -200,7 +200,7 @@ written for N clusters from the start):
 | O7 | `Ext.Ajax beforerequest` hook | do not send `CSRFPreventionToken`/`Authorization` (hub strips them anyway) | harmless either way |
 | O8 | Index page + console pages (hub-rendered) | as described above | template drift on upgrades: render test per page |
 | O9 | Hub error envelopes (`{error: {code, message, fields}}`) on `/c/…` | shown as PVE errors: response converted on the client in O1 into PVE's `/api2/extjs` shape (`success:0, message, errors`) or HTTP status text for `/api2/json` | only hub-generated errors; PVE answers untouched |
-| O10 | Branding | `proxmoxLogoSvg` header item → text "PVE Multicluster"; `PVE.Workspace.title`, login window title "PVE Multicluster Login" (cluster name added), page `<title>`, favicon | D2 |
+| O10 | Branding | `proxmoxLogoSvg` header item → text "PVE MultiCluster"; `PVE.Workspace.title`, login window title "PVE MultiCluster Login" (cluster name added), page `<title>`, favicon | D2 |
 | O11 | Hub login window (new class, stock look) + first-run setup | before the workspace starts | new code |
 
 Caps refresh: the stock UI gets `cap` only from the ticket answer and refreshes it every 15 min through

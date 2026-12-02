@@ -89,7 +89,7 @@
                 this.mcCluster = c && c.id;
                 // with several datacenters, logging in to one is optional
                 this.closable = MC.clusters.size > 1;
-                this.title = Ext.String.format(gettext('{0} Login'), 'PVE Multicluster');
+                this.title = Ext.String.format(gettext('{0} Login'), 'PVE MultiCluster');
                 if (c) {
                     this.title += ` - ${Ext.htmlEncode(c.name)}`;
                 }

@@ -30,7 +30,7 @@ for dir in upstream/.cache/src/*/; do
 	tar -C "$dir" --exclude .git -cf - . | tar -x -C "$work/$name/upstream-sources/$pkg"
 done
 cat >"$work/$name/upstream-sources/README" <<EOF
-Sources of the upstream packages bundled in PVE Multicluster $version, at the versions pinned in
+Sources of the upstream packages bundled in PVE MultiCluster $version, at the versions pinned in
 upstream/lock.json (git commit or Debian source version per package). Their licences are in each
 package's debian/copyright and in THIRD_PARTY_NOTICES.md.
 EOF

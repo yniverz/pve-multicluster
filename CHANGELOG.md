@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New logo: an orange hub with four clusters around it (favicon, header, README); the product
+  name is now spelled "PVE MultiCluster", with an orange M and C in the header.
+
 ## v0.1.1 (2026-12-02)
 
 - Container image published for every release: `ghcr.io/yniverz/pve-multicluster:<version>` and

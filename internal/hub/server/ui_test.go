@@ -136,7 +136,7 @@ func TestUIIndex(t *testing.T) {
 		t.Fatalf("index: %d %v", r.status, r.header)
 	}
 	for _, want := range []string{
-		"<title>PVE Multicluster</title>",
+		"<title>PVE MultiCluster</title>",
 		`src="/mc/gettext.js`, // en: no language file
 		`src="/pve2/ext6/ext-all.js?ver=7.0.0"`,
 		`src="/mc/setup.js`,
@@ -226,7 +226,7 @@ func TestUIConsolePage(t *testing.T) {
 	if !strings.Contains(body, `<head><script src="/mc/console.js"></script>`) {
 		t.Errorf("console.js not first in head: %s", body)
 	}
-	if !strings.Contains(body, "<title>pve1 - PVE Multicluster Console</title>") || strings.Contains(body, "[%") {
+	if !strings.Contains(body, "<title>pve1 - PVE MultiCluster Console</title>") || strings.Contains(body, "[%") {
 		t.Errorf("placeholders: %s", body)
 	}
 	if !strings.Contains(body, "PVE.UserName = '';") || !strings.Contains(body, "PVE.CSRFPreventionToken = '"+c.csrf+"';") {

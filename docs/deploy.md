@@ -1,4 +1,4 @@
-# Deploying PVE Multicluster
+# Deploying PVE MultiCluster
 
 The hub is one binary (or one container image) with the stock UI files embedded. It keeps its
 state in one data directory: the SQLite database, the secret key that encrypts the stored PVE

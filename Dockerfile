@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# PVE Multicluster: one static binary with the stock UI files embedded (build tag embedui).
+# PVE MultiCluster: one static binary with the stock UI files embedded (build tag embedui).
 #
 #   docker build -t pve-multicluster --build-arg VERSION=1.0.0 .
 #   docker buildx build --platform linux/amd64,linux/arm64 …   (the Go stage cross-compiles)

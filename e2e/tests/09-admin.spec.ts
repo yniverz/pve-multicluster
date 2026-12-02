@@ -225,7 +225,7 @@ test('source code link (AGPL) on the hub login and in About', async ({ page, bro
 
 	await readyAs(page);
 	await userMenu(page, 'About');
-	const about = page.locator('.x-window').filter({ hasText: 'About PVE Multicluster' });
+	const about = page.locator('.x-window').filter({ hasText: 'About PVE MultiCluster' });
 	await expect(about.locator('a', { hasText: 'Source code' })).toBeVisible();
 	await expect(about.locator('a', { hasText: 'pve-manager' })).toHaveAttribute('href', '/mc/licenses/pve-manager');
 	expect(errors).toEqual([]);

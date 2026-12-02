@@ -67,7 +67,7 @@ jobs:
           build-args: VERSION=${{ steps.v.outputs.version }}
           tags: ${{ steps.v.outputs.tags }}
           labels: |
-            org.opencontainers.image.title=PVE Multicluster
+            org.opencontainers.image.title=PVE MultiCluster
             org.opencontainers.image.description=The Proxmox VE web UI for several clusters at once
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.version=${{ steps.v.outputs.version }}

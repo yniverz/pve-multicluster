@@ -1,11 +1,27 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* The product name in the header, where the stock UI shows the Proxmox logo (D2). */
 .mc-product {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 20px;
     font-weight: 600;
     line-height: 35px;
     padding: 0 5px 0 2px;
     white-space: nowrap;
+}
+
+/* the mark is about 1.6 times the cap height and centred on the capitals (not on the line box,
+   whose centre lies a pixel below them) */
+.mc-product .mc-logo {
+    width: 24px;
+    height: 24px;
+    transform: translateY(-1px);
+}
+
+/* the orange of the stock UI's accent */
+.mc-product .mc-o {
+    color: #e57000;
 }
 
 /* the login state of a datacenter root in the resource tree */

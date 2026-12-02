@@ -32,7 +32,7 @@
         );
         if (foreign) {
             MC.noteFallback('refused', options && options.url);
-            throw new Error(`PVE Multicluster: request without a datacenter refused (${options && options.url})`);
+            throw new Error(`PVE MultiCluster: request without a datacenter refused (${options && options.url})`);
         }
         MC.noteFallback('request', options && options.url);
         return MC.activeId;

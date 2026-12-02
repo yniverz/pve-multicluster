@@ -61,7 +61,7 @@ export async function hubSignIn(page: Page) {
 
 /** The stock PVE login window of a datacenter. */
 export function pveLoginWindow(page: Page) {
-	return page.locator('.x-window').filter({ hasText: 'PVE Multicluster Login' });
+	return page.locator('.x-window').filter({ hasText: 'PVE MultiCluster Login' });
 }
 
 /** Logs in to a datacenter in the stock login window. */

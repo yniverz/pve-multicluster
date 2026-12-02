@@ -1,4 +1,4 @@
-# PVE Multicluster
+# <img src="web/mc/favicon.svg" width="40" height="40" alt="" align="top"> PVE MultiCluster
 
 The Proxmox VE web interface, unchanged in look and behaviour, for several clusters at once: the
 resource tree shows one **Datacenter** root per connected cluster, and everything under a root works

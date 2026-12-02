@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Branding (D2, override O10): the header says "PVE Multicluster" where the stock UI shows the
+// Branding (D2, override O10): the header says "PVE MultiCluster" where the stock UI shows the
 // Proxmox logo, and the active datacenter's PVE version where it shows its own version. No
 // Proxmox logo is used anywhere.
 (function () {
 
     const MC = window.MC;
 
-    MC.PRODUCT = 'PVE Multicluster';
+    MC.PRODUCT = 'PVE MultiCluster';
+
+    // The header's logo: the mark (also the favicon) and "PVE MultiCluster" with an orange M and C.
+    MC.wordmarkHtml = () =>
+        '<img class="mc-logo" src="/mc/favicon.svg" alt="">' +
+        '<span class="mc-wordmark">PVE <span class="mc-o">M</span>ulti<span class="mc-o">C</span>luster</span>';
 
     MC.installBranding = function () {
         Ext.define(null, {
@@ -29,7 +34,7 @@
                         xtype: 'component',
                         itemId: 'mcProduct',
                         cls: 'mc-product',
-                        html: MC.PRODUCT,
+                        html: MC.wordmarkHtml(),
                     });
                 }
                 // no version until a datacenter reported one (stock: "Virtual Environment")

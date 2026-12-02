@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# PVE Multicluster behind a reverse proxy that terminates TLS (example). See docs/deploy.md.
+# PVE MultiCluster behind a reverse proxy that terminates TLS (example). See docs/deploy.md.
 #
 #   docker compose -f deploy/compose.yaml up -d
 #   docker compose -f deploy/compose.yaml logs hub | grep setup_token   # first start: the setup token

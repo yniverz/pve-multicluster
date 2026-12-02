@@ -7,7 +7,7 @@ test('hub sign-in, then the stock PVE login of the datacenter', async ({ page })
 	const errors = watchErrors(page, [/status of 401 \(Unauthorized\)/, /^response: 401 POST \/hub\/api\/login$/]);
 	const reqs = watchRequests(page);
 	await page.goto('/');
-	const hub = page.locator('.x-window').filter({ hasText: 'PVE Multicluster Login' });
+	const hub = page.locator('.x-window').filter({ hasText: 'PVE MultiCluster Login' });
 	await expect(hub).toBeVisible();
 	await expect(hub.getByLabel('Realm')).toHaveCount(0); // the hub's own window, not the PVE one
 	await hub.locator('input[name=username]').fill(ADMIN.username);
@@ -25,7 +25,7 @@ test('hub sign-in, then the stock PVE login of the datacenter', async ({ page })
 	await pveLogin(page);
 	await treeReady(page);
 	await expect(page.locator('#userinfo')).toContainText('root@pam');
-	await expect(page.locator('.mc-product')).toHaveText('PVE Multicluster');
+	await expect(page.locator('.mc-product')).toHaveText('PVE MultiCluster');
 	await expect(page.locator('#versioninfo')).toHaveText(/^PVE 9\.\d+\.\d+/);
 	await expect(page.locator('img[src*="proxmox_logo"]')).toHaveCount(0);
 
@@ -65,7 +65,7 @@ test('logout of the datacenter, TFA login, sign out of the hub', async ({ page }
 	// sign out of the hub: back to the hub's login window, no automatic sign-in
 	await page.locator('#userinfo').click();
 	await page.getByRole('menuitem', { name: 'Sign out of hub' }).click();
-	const hub = page.locator('.x-window').filter({ hasText: 'PVE Multicluster Login' });
+	const hub = page.locator('.x-window').filter({ hasText: 'PVE MultiCluster Login' });
 	await expect(hub).toBeVisible();
 	await expect(hub.getByLabel('Realm')).toHaveCount(0);
 	expect((await (await page.request.get('/hub/api/session')).json()).data).toBeNull();

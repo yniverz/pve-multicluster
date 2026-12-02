@@ -21,7 +21,7 @@ Read `docs/PLAN.md` (decisions D1–D9, phases, decision log), `docs/STATUS.md` 
 9. **Upstream files stay byte-identical** (D8). All changes are override files loaded after them
    (`web/mc/`); a patch only where an override is impossible, as a named file. `upstream/manifest.sha256`
    pins every file; `python3 -I scripts/upstream-fetch.py --check` verifies.
-10. **Branding (D2):** header, title, favicon and login window say "PVE Multicluster"; no Proxmox logo.
+10. **Branding (D2):** header, title, favicon and login window say "PVE MultiCluster"; no Proxmox logo.
     Functional mentions of Proxmox VE stay.
 11. Supported PVE versions: 9.x only.
 

@@ -1,6 +1,6 @@
 # Third-party notices
 
-PVE Multicluster bundles the web interface files of Proxmox VE and the libraries they use, unchanged,
+PVE MultiCluster bundles the web interface files of Proxmox VE and the libraries they use, unchanged,
 exactly as published in the Debian packages below (pinned with SHA-256 in `upstream/lock.json`; every
 extracted file is listed with its hash in `upstream/manifest.sha256`). The full `debian/copyright`
 file of every package is served by the hub under `/mc/licenses/` and ships in every release's source
