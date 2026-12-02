@@ -1,0 +1,125 @@
+{
+  "comment": "Pinned upstream packages. Edit only through scripts/upstream-fetch.py (see docs/upstream-update.md). Every .deb is verified by SHA-256; the extracted files are listed with their hashes in upstream/manifest.sha256.",
+  "ui": "9.3.1",
+  "packages": [
+    {
+      "name": "pve-manager",
+      "version": "9.3.1",
+      "url": "https://download.proxmox.com/debian/pve/dists/trixie/pve-no-subscription/binary-amd64/pve-manager_9.3.1_all.deb",
+      "sha256": "5408e8421598ea6d00627161cd2fa513bae57e704a8ea878d27180fdd964393e",
+      "extract": {
+        "usr/share/pve-manager/css/": "manager/css/",
+        "usr/share/pve-manager/images/": "manager/images/",
+        "usr/share/pve-manager/js/": "manager/js/",
+        "usr/share/pve-manager/index.html.tpl": "manager/index.html.tpl",
+        "usr/share/doc/pve-manager/copyright": "copyright/pve-manager"
+      },
+      "source": { "git": "https://git.proxmox.com/git/pve-manager.git", "commit": "4cbab754a7da645d3da52ceb5f5276f03d38a126" }
+    },
+    {
+      "name": "proxmox-widget-toolkit",
+      "version": "5.2.23",
+      "url": "https://download.proxmox.com/debian/pve/dists/trixie/pve-no-subscription/binary-amd64/proxmox-widget-toolkit_5.2.23_all.deb",
+      "sha256": "d10b2641045329e82b48f215f99db95513244ba941741aaf8517164e5cd229ec",
+      "extract": {
+        "usr/share/javascript/proxmox-widget-toolkit/": "widgettoolkit/",
+        "usr/share/doc/proxmox-widget-toolkit/copyright": "copyright/proxmox-widget-toolkit"
+      },
+      "source": { "git": "https://git.proxmox.com/git/proxmox-widget-toolkit.git", "commit": "9aa9f1f9d0541dd4aafe0196e3beeaafb30ff037" }
+    },
+    {
+      "name": "libjs-extjs",
+      "version": "7.0.0-9",
+      "url": "https://download.proxmox.com/debian/pve/dists/trixie/pve-no-subscription/binary-amd64/libjs-extjs_7.0.0-9_all.deb",
+      "sha256": "fbedb5765a53b84dc32acfd200bb76bebc79b54aa2bd0f7aeef61cbb0cd62eb8",
+      "extract": {
+        "usr/share/javascript/extjs/": "extjs/",
+        "usr/share/doc/libjs-extjs/copyright": "copyright/libjs-extjs"
+      },
+      "source": { "git": "https://git.proxmox.com/git/extjs.git", "commit": "5dee2e81b7b2275a9cf69131142fd46160d38c5b" }
+    },
+    {
+      "name": "pve-i18n",
+      "version": "3.12.1",
+      "url": "https://download.proxmox.com/debian/pve/dists/trixie/pve-no-subscription/binary-amd64/pve-i18n_3.12.1_all.deb",
+      "sha256": "9fe332a8b8ce048336ea3a0d0b1f5b81f67f287f97e59eb5f2850bd95199cf79",
+      "extract": {
+        "usr/share/pve-i18n/": "i18n/",
+        "usr/share/doc/pve-i18n/copyright": "copyright/pve-i18n"
+      },
+      "source": { "git": "https://git.proxmox.com/git/proxmox-i18n.git", "commit": "ffc063283f79c9b47544de8cc889cb78377a198a" }
+    },
+    {
+      "name": "novnc-pve",
+      "version": "1.7.0-3",
+      "url": "https://download.proxmox.com/debian/pve/dists/trixie/pve-no-subscription/binary-amd64/novnc-pve_1.7.0-3_all.deb",
+      "sha256": "ec0a9dc0a2d693cfd5daf613e97ab7abf6fbaa12a79a7baf0ef9ffd99eaa041c",
+      "extract": {
+        "usr/share/novnc-pve/": "novnc/",
+        "usr/share/doc/novnc-pve/copyright": "copyright/novnc-pve"
+      },
+      "source": { "git": "https://git.proxmox.com/git/novnc-pve.git", "commit": "25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a", "submodules": true }
+    },
+    {
+      "name": "pve-xtermjs",
+      "version": "6.0.0-3",
+      "url": "https://download.proxmox.com/debian/pve/dists/trixie/pve-no-subscription/binary-amd64/pve-xtermjs_6.0.0-3_all.deb",
+      "sha256": "1989efdca9dcafeb53345833d8ed9e3a2ef7742770cd0223b8e5b9d7c5da95c4",
+      "extract": {
+        "usr/share/pve-xtermjs/": "xtermjs/",
+        "usr/share/doc/pve-xtermjs/copyright": "copyright/pve-xtermjs"
+      },
+      "source": { "git": "https://git.proxmox.com/git/pve-xtermjs.git", "commit": "83a17e9c32aa2e6a795b26f5412ca7256e115e1c" }
+    },
+    {
+      "name": "pve-docs",
+      "version": "9.3.1",
+      "url": "https://download.proxmox.com/debian/pve/dists/trixie/pve-no-subscription/binary-amd64/pve-docs_9.3.1_all.deb",
+      "sha256": "fe74bc3467c4a2d8b22d9e24f82e457ee7a64ff9538b6972298cc6405f6391fe",
+      "extract": {
+        "usr/share/pve-docs/": "docs/",
+        "usr/share/doc/pve-docs/copyright": "copyright/pve-docs"
+      },
+      "source": { "git": "https://git.proxmox.com/git/pve-docs.git", "commit": "fd588bc4d0273d6b1ea387254c6522acac433e11" }
+    },
+    {
+      "name": "libjs-qrcodejs",
+      "version": "1.20230525-pve1",
+      "url": "https://download.proxmox.com/debian/pve/dists/trixie/pve-no-subscription/binary-amd64/libjs-qrcodejs_1.20230525-pve1_all.deb",
+      "sha256": "165753878b179c44e6f4e6aeb099782b164a20946e3accbc4d8c853d2e3a928d",
+      "extract": {
+        "usr/share/javascript/qrcodejs/": "qrcodejs/",
+        "usr/share/doc/libjs-qrcodejs/copyright": "copyright/libjs-qrcodejs"
+      },
+      "source": { "git": "https://git.proxmox.com/git/libjs-qrcodejs.git", "commit": "4a28dec7f15ac06e0505a4c2c4fb899a1f45845e" }
+    },
+    {
+      "name": "fonts-font-logos",
+      "version": "1.0.1-3",
+      "url": "https://download.proxmox.com/debian/pve/dists/trixie/pve-no-subscription/binary-amd64/fonts-font-logos_1.0.1-3_all.deb",
+      "sha256": "f689581c311a4f2316a57796f246b1f3612ba4893b6c8ffd7d47a14f1605e175",
+      "extract": {
+        "usr/share/fonts-font-logos/": "fontlogos/",
+        "usr/share/doc/fonts-font-logos/copyright": "copyright/fonts-font-logos"
+      },
+      "source": { "git": "https://git.proxmox.com/git/fonts-font-logos.git", "commit": "063091d1a7ea70eba36c5684d20428ba215cb769" }
+    },
+    {
+      "name": "fonts-font-awesome",
+      "version": "5.0.10+really4.7.0~dfsg-4.1",
+      "url": "https://deb.debian.org/debian/pool/main/f/fonts-font-awesome/fonts-font-awesome_5.0.10+really4.7.0~dfsg-4.1_all.deb",
+      "sha256": "5f09e1adce26d59628a239c538882d53e58978b958233864fc617be9a510018e",
+      "extract": {
+        "usr/share/fonts-font-awesome/": "fontawesome/",
+        "usr/share/doc/fonts-font-awesome/copyright": "copyright/fonts-font-awesome"
+      },
+      "source": {
+        "files": [
+          { "url": "https://deb.debian.org/debian/pool/main/f/fonts-font-awesome/fonts-font-awesome_5.0.10+really4.7.0~dfsg-4.1.dsc", "sha256": "50bcabfd5cb4ae4ff602ceabc358ae0253336bb50eec3a4414c668810457f489" },
+          { "url": "https://deb.debian.org/debian/pool/main/f/fonts-font-awesome/fonts-font-awesome_5.0.10+really4.7.0~dfsg.orig.tar.gz", "sha256": "9d25735ecb8984dae7b1bf04c6c343f8684ce88e0c81104e4b5f5495df3ded5d" },
+          { "url": "https://deb.debian.org/debian/pool/main/f/fonts-font-awesome/fonts-font-awesome_5.0.10+really4.7.0~dfsg-4.1.debian.tar.xz", "sha256": "671cb14ca943a2a7cc07df2dedb639edc95a83dd674bfc84a3df5568bc4b708b" }
+        ]
+      }
+    }
+  ]
+}
