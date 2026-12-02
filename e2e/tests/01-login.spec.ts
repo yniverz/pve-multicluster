@@ -4,7 +4,7 @@ import { ADMIN, MOCK, pveLogin, pveLoginWindow, treeReady, watchErrors, watchReq
 
 test('hub sign-in, then the stock PVE login of the datacenter', async ({ page }) => {
 	// the browser logs the refused hub login (401) of the wrong password
-	const errors = watchErrors(page, [/status of 401 \(Unauthorized\)/]);
+	const errors = watchErrors(page, [/status of 401 \(Unauthorized\)/, /^response: 401 POST \/hub\/api\/login$/]);
 	const reqs = watchRequests(page);
 	await page.goto('/');
 	const hub = page.locator('.x-window').filter({ hasText: 'PVE Multicluster Login' });

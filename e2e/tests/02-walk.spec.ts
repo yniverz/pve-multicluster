@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test, type Page } from '@playwright/test';
-import { hubSignIn, pveLogin, pveLoginWindow, settle, treeReady, watchErrors, watchRequests } from './helpers';
+import { readyAs, settle, watchErrors, watchRequests } from './helpers';
 
 // Every tree object type and every tab of its content panel renders, with every request going
 // through the hub to the datacenter, and a clean console.
@@ -16,7 +16,7 @@ async function select(page: Page, id: string) {
 async function tabs(page: Page): Promise<string[]> {
 	return page.evaluate(() => {
 		const Ext = (window as any).Ext;
-		const panel = Ext.ComponentQuery.query('#content pvePanelConfig')[0] ?? Ext.ComponentQuery.query('#content panel[savedItems]')[0];
+		const panel = Ext.getCmp('content').getLayout().getActiveItem();
 		return panel ? Object.keys(panel.savedItems) : [];
 	});
 }
@@ -24,7 +24,7 @@ async function tabs(page: Page): Promise<string[]> {
 async function openTab(page: Page, id: string) {
 	await page.evaluate((cardId) => {
 		const Ext = (window as any).Ext;
-		const panel = Ext.ComponentQuery.query('#content panel[savedItems]')[0];
+		const panel = Ext.getCmp('content').getLayout().getActiveItem();
 		panel.selectById(cardId);
 	}, id);
 	await settle(page, 300);
@@ -47,11 +47,7 @@ test('every object type and tab renders', async ({ page }) => {
 	test.setTimeout(600_000);
 	const errors = watchErrors(page);
 	const reqs = watchRequests(page);
-	await hubSignIn(page);
-	if (await pveLoginWindow(page).isVisible()) {
-		await pveLogin(page);
-	}
-	await treeReady(page);
+	await readyAs(page);
 	const ids = { root: 'root', ...(await treeIds(page)) };
 	expect(Object.keys(ids)).toEqual(expect.arrayContaining(['root', 'node', 'qemu', 'lxc', 'storage', 'pool']));
 	const visited: string[] = [];

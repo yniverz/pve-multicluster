@@ -8,6 +8,31 @@
 - [x] Licences checked, `THIRD_PARTY_NOTICES.md`
 - [x] `docs/upstream-notes.md` with the override list (O1–O28)
 
+## Phase 1: one cluster through the hub, identical to stock — in progress
+
+Done (tested):
+- [x] Hub and mock copied in and renamed; live events, prefs, remote migration dropped
+      (`docs/security.md` carries the hub's earlier review)
+- [x] Hub serves upstream files (manifest-verified at start, logos not served), the index page
+      (`web/mc/index.html.tmpl`), the stock console pages at `/c/<id>/?console=…` (+ `/mc/console.js`)
+- [x] Hub answers PVE's login paths under `/c/<id>/api2/…` (password, TFA with placeholder ticket,
+      OpenID auth-url bound to the hub session); realm list without credentials; login info
+      (user, cap, cluster name, node name) at `GET /hub/api/clusters/{id}/login-info`
+- [x] Hub errors under `/c/<id>/api2/<fmt>/` in PVE's format (+ `X-PVEMC-Error` header)
+- [x] Override layer O1–O11 (`web/mc/*.js`), hub login + first-run setup windows, branding
+- [x] E2E (`e2e/`): hub login, stock login, TFA, logout, sign-out, walk of 140 tabs with clean
+      console and every request through `/c/lab/`
+
+Open in Phase 1:
+- [ ] E2E for consoles (xterm.js embedded/popup, noVNC VM, node shell), ISO upload, task log
+      download, docs link, language and theme switch, OpenID realm login, hub setup window
+- [ ] Check edit dialogs of every family write correctly (walk only opens tabs)
+- [ ] Manual check against the real demo cluster (`CLAUDE.local.md`): add it to the dev hub,
+      tree/summaries/graphs, consoles, TFA, upload; restore what is changed
+- [ ] Per-cluster consent text (stock shows datacenter.cfg `consent-text` before login): not
+      available without a login; decide (hub setting per cluster in Phase 4?)
+
 ## Next
 
-Phase 1: one cluster through the hub, identical to stock.
+Phase 2: the multi-cluster core (registry swapping is already context-based, see
+`docs/upstream-notes.md` design consequences).

@@ -38,6 +38,12 @@ export function watchRequests(page: Page): { cluster: string; method: string; pa
 			seen.push({ cluster: '', method: r.method(), path: u.pathname });
 		}
 	});
+	// WebSockets (consoles) are no request events
+	page.on('websocket', (ws) => {
+		const u = new URL(ws.url());
+		const m = /^\/c\/([a-z0-9-]+)\/api2\//.exec(u.pathname);
+		seen.push({ cluster: m ? m[1] : '', method: 'WS', path: u.pathname });
+	});
 	return seen;
 }
 
@@ -72,4 +78,23 @@ export async function treeReady(page: Page, name = 'lab') {
 export async function settle(page: Page, ms = 400) {
 	await page.waitForLoadState('networkidle').catch(() => {});
 	await page.waitForTimeout(ms);
+}
+
+/**
+ * Signs in to the hub and makes sure the datacenter is logged in as `user` (another test may have
+ * left a different PVE login behind: logins belong to the hub user, not the browser).
+ */
+export async function readyAs(page: Page, user = MOCK.root.user, pass = MOCK.root.pass, cluster = 'lab') {
+	const r = await page.request.post('/hub/api/login', { data: ADMIN });
+	expect(r.ok()).toBeTruthy();
+	const csrf = (await (await page.request.get('/hub/api/session')).json()).data.csrf;
+	const info = await page.request.get(`/hub/api/clusters/${cluster}/login-info`);
+	if (info.ok() && (await info.json()).data.username !== user) {
+		await page.request.delete(`/hub/api/clusters/${cluster}/credentials`, { headers: { 'X-PVEMC-CSRF': csrf } });
+	}
+	await page.goto('/');
+	if (!info.ok() || (await info.json()).data.username !== user) {
+		await pveLogin(page, user, pass);
+	}
+	await treeReady(page, cluster);
 }
