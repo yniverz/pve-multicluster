@@ -135,6 +135,7 @@ func (m *Manager) StoreToken(ctx context.Context, userID int64, clusterID, token
 		return Credential{}, err
 	}
 	m.recordVersion(ctx, clusterID, version)
+	m.dropLoginInfo(userID, clusterID) // built anew for the token
 	return m.put(ctx, userID, clusterID, ModeToken, tokenUser(tokenID), tok)
 }
 

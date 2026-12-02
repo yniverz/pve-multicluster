@@ -34,9 +34,9 @@
             this.view = view;
         }
 
-        // the stock UI's GuiCap default (PVE.StateProvider.get)
+        // every category of PVE's capability summary (compute_api_permission, 9.3), empty
         emptyCap() {
-            return { vms: {}, storage: {}, access: {}, nodes: {}, dc: {}, sdn: {} };
+            return { vms: {}, storage: {}, access: {}, nodes: {}, dc: {}, sdn: {}, mapping: {} };
         }
     }
     MC.ClusterState = ClusterState;
@@ -128,8 +128,10 @@
             override: 'PVE.StateProvider',
             get: function (name, defaultValue) {
                 if (name === 'GuiCap') {
+                    // every category the stock code reads is present, even when a login (an API
+                    // token) brought no capability summary
                     let c = MC.current();
-                    return (c && c.cap) || (c ? c.emptyCap() : ClusterState.prototype.emptyCap());
+                    return Object.assign(ClusterState.prototype.emptyCap(), c && c.cap);
                 }
                 return this.callParent(arguments);
             },
@@ -138,7 +140,7 @@
                     let c = MC.current();
                     if (c) {
                         c.cap = value;
-                        this.fireEvent('statechange', this, name, value);
+                        this.fireEvent('statechange', this, name, this.get('GuiCap'));
                     }
                     return;
                 }

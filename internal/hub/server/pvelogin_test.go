@@ -230,3 +230,28 @@ func TestStockOpenIDStart(t *testing.T) {
 		t.Fatalf("pam realm: %+v", a)
 	}
 }
+
+func TestLoginInfoOfATokenLogin(t *testing.T) {
+	h := newHub(t, true)
+	c := h.admin()
+	addHome(t, h, c)
+	h.fake.AddToken("root@pam!hub", "11111111-2222-3333-4444-555555555555")
+	if r := c.do("POST", "/hub/api/clusters/home/token", map[string]string{"tokenId": "root@pam!hub", "secret": "11111111-2222-3333-4444-555555555555"}); r.status != 200 {
+		t.Fatalf("token: %d %s", r.status, r.body)
+	}
+	// a token login has no capability summary from PVE: the hub builds it from PVE's
+	// permission report, and takes the cluster name from /cluster/status
+	var info struct {
+		Username    string
+		ClusterName string
+		NodeName    string
+		Cap         map[string]map[string]int
+	}
+	c.do("GET", "/hub/api/clusters/home/login-info", nil).data(t, &info)
+	if info.Username != "root@pam" || info.ClusterName != "lab" || info.NodeName != "pve1" {
+		t.Fatalf("login info: %+v", info)
+	}
+	if info.Cap["vms"]["VM.Allocate"] != 1 || info.Cap["dc"]["Sys.Audit"] != 1 || info.Cap["storage"]["Datastore.Audit"] != 1 || len(info.Cap) != 7 {
+		t.Fatalf("cap: %+v", info.Cap)
+	}
+}

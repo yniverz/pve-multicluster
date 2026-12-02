@@ -42,6 +42,13 @@ func (m *Manager) setLoginInfo(userID int64, clusterID string, info LoginInfo) {
 // localNode reads the name of the node that answers the hub (GET /cluster/status, the entry
 // with local set).
 func (m *Manager) localNode(ctx context.Context, client *pve.Client, auth pve.Auth) string {
+	node, _ := m.clusterStatus(ctx, client, auth)
+	return node
+}
+
+// clusterStatus reads the local node's name and the cluster's name ('' for a standalone node)
+// from GET /cluster/status.
+func (m *Manager) clusterStatus(ctx context.Context, client *pve.Client, auth pve.Auth) (node, clusterName string) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	var status []struct {
@@ -51,14 +58,17 @@ func (m *Manager) localNode(ctx context.Context, client *pve.Client, auth pve.Au
 	}
 	if err := client.Call(ctx, http.MethodGet, "/cluster/status", nil, auth, &status); err != nil {
 		m.log.Info("local node name not readable", "err", err)
-		return ""
+		return "", ""
 	}
 	for _, e := range status {
-		if e.Type == "node" && (string(e.Local) == "1" || string(e.Local) == "true") {
-			return e.Name
+		switch {
+		case e.Type == "node" && (string(e.Local) == "1" || string(e.Local) == "true"):
+			node = e.Name
+		case e.Type == "cluster":
+			clusterName = e.Name
 		}
 	}
-	return ""
+	return node, clusterName
 }
 
 func (m *Manager) dropLoginInfo(userID int64, clusterID string) {
@@ -97,9 +107,17 @@ func (m *Manager) LoginInfo(ctx context.Context, userID int64, clusterID string)
 	info, ok := m.cachedLoginInfo(userID, clusterID)
 	if !ok {
 		info = LoginInfo{Username: c.PVEUser}
+		if c.Mode == ModeToken {
+			info.Cap = m.tokenCap(ctx, client, c.Auth)
+		}
 	}
 	if info.NodeName == "" && !info.nodeTried {
-		info.NodeName, info.nodeTried = m.localNode(ctx, client, c.Auth), true
+		var name string
+		info.NodeName, name = m.clusterStatus(ctx, client, c.Auth)
+		info.nodeTried = true
+		if info.ClusterName == "" && c.Mode == ModeToken {
+			info.ClusterName = name
+		}
 	}
 	m.setLoginInfo(userID, clusterID, info)
 	info, _ = m.cachedLoginInfo(userID, clusterID)

@@ -76,6 +76,13 @@ func New(t testing.TB) *Fake {
 	f.Handle("GET /api2/json/cluster/resources", func(w http.ResponseWriter, r *http.Request) {
 		writeData(w, f.Resources.Load())
 	})
+	f.Handle("GET /api2/json/access/permissions", func(w http.ResponseWriter, r *http.Request) {
+		if p := r.URL.Query().Get("path"); p != "" {
+			writeData(w, map[string]any{p: map[string]int{}})
+			return
+		}
+		writeData(w, json.RawMessage(`{"/":{"Sys.Audit":1},"/vms":{"VM.Allocate":1,"VM.Console":1},"/storage":{"Datastore.Audit":1}}`))
+	})
 	f.Handle("GET /api2/json/cluster/status", func(w http.ResponseWriter, r *http.Request) {
 		writeData(w, json.RawMessage(`[{"type":"cluster","name":"lab","nodes":1,"quorate":1},{"type":"node","name":"pve1","local":1,"online":1}]`))
 	})
