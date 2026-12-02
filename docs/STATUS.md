@@ -36,9 +36,7 @@ Open in Phase 1:
       password login through the hub's stock login path): node shell, VM start/stop, noVNC VM console,
       CT console in the popup page, TFA (TOTP) two-step login through the hub; browser console clean
       (except Chrome's blocked `beforeunload` prompt when reloading with a terminal open, stock)
-- [ ] Per-cluster consent text (stock shows datacenter.cfg `consent-text` before login): not
-      readable without a login; proposal: a per-cluster consent text in the hub's cluster settings
-      (Phase 4)
+- [x] Per-cluster consent text: a hub setting per datacenter (Phase 4)
 - [x] Phase 1 wrap-up: README quick start, STATUS, decision log
 
 ## Phase 2: multi-cluster core — done
@@ -98,6 +96,21 @@ Done (`web/mc/global.js`, e2e `08-global.spec.ts`):
       mock's background polling, no fallbacks (`e2e/real/walk.spec.ts` with `REAL_CLUSTER=demo`)
 - [x] Full suite green: 23 tests, two datacenters (run it alone: the real walk and the suite share
       `e2e/test-results/`)
+
+## Phase 4: hub administration in stock style — done
+
+Done (`web/mc/admin.js`, `internal/hub/server/handlers_admin.go`, e2e `09-admin.spec.ts`, Go
+`admin_test.go`):
+- [x] "Hub Administration" window (user menu, admins): Datacenters (add with "Get fingerprints",
+      edit, remove, up/down order, consent text per datacenter), Users (add, edit admin flag and
+      password, remove; last admin protected), Settings (hub consent text; startup configuration
+      read-only), Audit log (search, datacenter, failed only, older pages)
+- [x] "Hub Password" in the user menu for users with a password
+- [x] Store migration 4 (cluster position, consent text); API `PUT /hub/api/cluster-order`,
+      `/hub/api/users[/{id}]`, `PUT /hub/api/session/password`; settings report the startup
+      configuration (no secrets)
+- [x] Per-datacenter consent text shown by the stock login window (closes the Phase 1 item)
+- [x] Full suite green: 26 e2e tests (two datacenters), Go tests with -race
 
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
 A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed

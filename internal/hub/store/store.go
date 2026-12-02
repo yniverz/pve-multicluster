@@ -21,6 +21,10 @@ var (
 	ErrNotFound  = errors.New("store: not found")
 	ErrExists    = errors.New("store: already exists")
 	ErrSetupDone = errors.New("store: a user already exists")
+	// ErrLastAdmin: the change would leave the hub without an admin.
+	ErrLastAdmin = errors.New("store: the last admin")
+	// ErrInvalidOrder: a cluster order that does not name every cluster exactly once.
+	ErrInvalidOrder = errors.New("store: invalid cluster order")
 )
 
 // Store wraps the SQLite database.

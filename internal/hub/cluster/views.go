@@ -17,6 +17,7 @@ type View struct {
 	Version      *VersionView      `json:"version"`
 	Credential   CredentialView    `json:"credential"`
 	Reachable    bool              `json:"reachable"`
+	ConsentText  string            `json:"consentText"`
 }
 
 // VersionView is the part of GET /version the UI needs.
@@ -71,7 +72,7 @@ func (m *Manager) View(ctx context.Context, userID int64, c store.Cluster) (View
 }
 
 func (m *Manager) view(c store.Cluster, creds map[string]store.CredentialInfo) View {
-	v := View{ID: c.ID, Name: c.Name, Nodes: []string{}, Fingerprints: map[string]string{}}
+	v := View{ID: c.ID, Name: c.Name, Nodes: []string{}, Fingerprints: map[string]string{}, ConsentText: c.ConsentText}
 	for _, n := range c.Nodes {
 		v.Nodes = append(v.Nodes, n.URL)
 		if n.Fingerprint != "" {

@@ -40,8 +40,9 @@ Read `docs/PLAN.md` (decisions D1–D9, phases, decision log), `docs/STATUS.md` 
   `lib.js` (pure helpers, unit-tested), `core.js` (cluster registry, context, per-cluster globals
   and stores), `context.js` (cluster of components/stores/proxies, dispatch context), `request.js`
   (URL rewriting, request attribution), `auth.js`, `branding.js`, `tree.js` (one Datacenter root
-  per cluster), `workspace.js` (per-cluster login/logout/expiry, header), `hub.js` (hub API, hub
-  login/setup windows), `boot.js`; `console.js` for the console pages.
+  per cluster), `workspace.js` (per-cluster login/logout/expiry, header), `global.js` (merged task list,
+  cluster log, search across datacenters), `admin.js` (hub administration window, hub password),
+  `hub.js` (hub API, hub login/setup windows), `boot.js`; `console.js` for the console pages.
 - `e2e/`: Playwright against the hub and two fresh mocks of the same scenario ("lab" :18106,
   "remote" :18107; `data/e2e/`, hub :18180). The mocks log every request (`GET /mock/requests`).
   `MC.fallbacks` (requests/components attributed only by the active-datacenter fallback) must stay

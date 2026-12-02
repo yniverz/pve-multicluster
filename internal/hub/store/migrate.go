@@ -84,6 +84,12 @@ CREATE TABLE settings (
 	value TEXT NOT NULL
 );
 `,
+	// 4: the order of the datacenters in the tree, and a consent text per cluster (shown by the
+	// stock login window of that datacenter).
+	`
+ALTER TABLE clusters ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE clusters ADD COLUMN consent_text TEXT NOT NULL DEFAULT '';
+`,
 }
 
 // migrate brings the database to the newest schema. Before it changes an existing database it

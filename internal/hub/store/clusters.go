@@ -15,6 +15,10 @@ type Cluster struct {
 	Nodes     []Node
 	Version   json.RawMessage // last seen GET /version data, or nil
 	CreatedAt time.Time
+	// Position orders the datacenters in the tree (ascending, then name).
+	Position int
+	// ConsentText is shown by the login window of this datacenter ('' for none).
+	ConsentText string
 }
 
 // Node is one API endpoint of a cluster. Fingerprint is empty when the node's
@@ -24,9 +28,11 @@ type Node struct {
 	Fingerprint string
 }
 
-// ListClusters returns all clusters ordered by name.
+const clusterColumns = `id, name, version, created_at, position, consent_text`
+
+// ListClusters returns all clusters in their order (position, then name).
 func (s *Store) ListClusters(ctx context.Context) ([]Cluster, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name, version, created_at FROM clusters ORDER BY name, id`)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+clusterColumns+` FROM clusters ORDER BY position, name, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +61,7 @@ func (s *Store) ListClusters(ctx context.Context) ([]Cluster, error) {
 
 // GetCluster returns one cluster.
 func (s *Store) GetCluster(ctx context.Context, id string) (Cluster, error) {
-	c, err := scanCluster(s.db.QueryRowContext(ctx, `SELECT id, name, version, created_at FROM clusters WHERE id = ?`, id))
+	c, err := scanCluster(s.db.QueryRowContext(ctx, `SELECT `+clusterColumns+` FROM clusters WHERE id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Cluster{}, ErrNotFound
 	}
@@ -83,7 +89,7 @@ func scanCluster(row scanner) (Cluster, error) {
 	var c Cluster
 	var version sql.NullString
 	var created int64
-	if err := row.Scan(&c.ID, &c.Name, &version, &created); err != nil {
+	if err := row.Scan(&c.ID, &c.Name, &version, &created, &c.Position, &c.ConsentText); err != nil {
 		return Cluster{}, err
 	}
 	if version.Valid && version.String != "" {
@@ -111,15 +117,16 @@ func (s *Store) allNodes(ctx context.Context) (map[string][]Node, error) {
 	return out, rows.Err()
 }
 
-// CreateCluster adds a cluster. It returns ErrExists if the ID is taken.
+// CreateCluster adds a cluster after the existing ones. It returns ErrExists if the ID is taken.
 func (s *Store) CreateCluster(ctx context.Context, c Cluster, now time.Time) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `INSERT INTO clusters (id, name, created_at) VALUES (?, ?, ?)`,
-		c.ID, c.Name, toDB(now)); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO clusters (id, name, created_at, consent_text, position)
+		VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM clusters))`,
+		c.ID, c.Name, toDB(now), c.ConsentText); err != nil {
 		if isUniqueViolation(err) {
 			return ErrExists
 		}
@@ -131,7 +138,7 @@ func (s *Store) CreateCluster(ctx context.Context, c Cluster, now time.Time) err
 	return tx.Commit()
 }
 
-// UpdateCluster replaces name and nodes of an existing cluster. With dropCredentials every
+// UpdateCluster replaces name, consent text and nodes of an existing cluster. With dropCredentials every
 // user's stored credential for it is removed in the same transaction (a new address must never
 // receive the logins made for the old ones).
 func (s *Store) UpdateCluster(ctx context.Context, c Cluster, dropCredentials bool) error {
@@ -140,7 +147,7 @@ func (s *Store) UpdateCluster(ctx context.Context, c Cluster, dropCredentials bo
 		return err
 	}
 	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx, `UPDATE clusters SET name = ? WHERE id = ?`, c.Name, c.ID)
+	res, err := tx.ExecContext(ctx, `UPDATE clusters SET name = ?, consent_text = ? WHERE id = ?`, c.Name, c.ConsentText, c.ID)
 	if err != nil {
 		return err
 	}
@@ -188,4 +195,37 @@ func (s *Store) DeleteCluster(ctx context.Context, id string) error {
 func (s *Store) SetClusterVersion(ctx context.Context, id string, version json.RawMessage) error {
 	_, err := s.db.ExecContext(ctx, `UPDATE clusters SET version = ? WHERE id = ?`, string(version), id)
 	return err
+}
+
+// SetClusterOrder sets the order of the datacenters: ids must name every cluster exactly once.
+func (s *Store) SetClusterOrder(ctx context.Context, ids []string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var n int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM clusters`).Scan(&n); err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			return ErrInvalidOrder
+		}
+		seen[id] = true
+	}
+	if len(ids) != n {
+		return ErrInvalidOrder
+	}
+	for i, id := range ids {
+		res, err := tx.ExecContext(ctx, `UPDATE clusters SET position = ? WHERE id = ?`, i, id)
+		if err != nil {
+			return err
+		}
+		if k, _ := res.RowsAffected(); k == 0 {
+			return ErrInvalidOrder
+		}
+	}
+	return tx.Commit()
 }

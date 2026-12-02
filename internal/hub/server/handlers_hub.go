@@ -59,7 +59,7 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	httpx.WriteData(w, map[string]any{"consentText": consent})
+	httpx.WriteData(w, map[string]any{"consentText": consent, "startup": s.startupConfig()})
 }
 
 // handlePutSettings changes hub-wide settings (admin).

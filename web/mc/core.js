@@ -190,6 +190,18 @@
         contextProperty(PVE, 'ClusterName', 'clusterName', undefined);
         contextProperty(PVE, 'VersionInfo', 'versionInfo', undefined);
         contextProperty(PVE, 'curSelectedNode', 'selectedNode', undefined);
+        // the consent text of the context datacenter (hub cluster setting), base64 as stock's
+        // datacenter.cfg consent-text; the stock login window shows it
+        Object.defineProperty(Proxmox, 'ConsentText', {
+            configurable: true,
+            enumerable: true,
+            get: () => {
+                let c = MC.current();
+                let text = c && c.view && c.view.consentText;
+                return text ? Proxmox.Utils.utf8ToBase64(text) : '';
+            },
+            set: () => {},
+        });
         // the singletons become per-cluster instances; without a cluster (page start) the stock
         // instances answer
         MC.stock = { resourceStore: PVE.data.ResourceStore, uiOptions: PVE.UIOptions };

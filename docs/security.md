@@ -55,6 +55,15 @@ from a request that also carries the shared secret.
 | B2 | Console pages are frameable by the hub itself (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`); everything else `DENY` | open: Phase 5 review |
 | B3 | Upstream files are verified against `upstream/manifest.sha256` at every hub start; the hub refuses to start on any difference | fixed (test `TestUIRejectsChangedUpstream`) |
 
+## Hub administration (Phase 4)
+
+| # | Topic | Status |
+|---|---|---|
+| H1 | User administration is admin-only (`/hub/api/users`); the last admin cannot lose the flag or be deleted (checked in the same transaction) | fixed (`TestUserAdministration`) |
+| H2 | A password set by an admin ends all sessions of that user; a user's own change ends the user's other sessions and needs the current password (counted towards the per-IP sign-in limit) | fixed (`TestUserAdministration`, `TestOwnPassword`) |
+| H3 | Sign-in providers, trusted proxies and the public URL stay startup configuration; the administration shows them read-only and never reports secrets (OIDC client secret, proxy secret) | by design (decision log) |
+| H4 | A changed node address drops every user's login to that cluster (unchanged from the hub); the edit window says so | fixed |
+
 ## Dependencies
 
 - **Go:** `go.mod` pins `toolchain go1.27.4` (fixes standard-library vulnerabilities on code paths

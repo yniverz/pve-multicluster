@@ -28,7 +28,12 @@ type Input struct {
 	ID    string      `json:"id"`
 	Name  string      `json:"name"`
 	Nodes []NodeInput `json:"nodes"`
+	// ConsentText is shown by the login window of this datacenter (as PVE's consent-text).
+	ConsentText string `json:"consentText,omitempty"`
 }
+
+// maxConsentChars limits a cluster's consent text.
+const maxConsentChars = 10000
 
 // NodeInput is one node of Input.
 type NodeInput struct {
@@ -50,7 +55,11 @@ func (m *Manager) validate(ctx context.Context, in Input) (store.Cluster, error)
 	if len(in.Nodes) == 0 || len(in.Nodes) > maxNodes {
 		return store.Cluster{}, httpx.FieldError("nodes", fmt.Sprintf("must list 1-%d nodes", maxNodes))
 	}
-	c := store.Cluster{ID: in.ID, Name: name}
+	consent := strings.TrimSpace(strings.ReplaceAll(in.ConsentText, "\r\n", "\n"))
+	if !utf8.ValidString(consent) || utf8.RuneCountInString(consent) > maxConsentChars {
+		return store.Cluster{}, httpx.FieldError("consentText", fmt.Sprintf("at most %d characters", maxConsentChars))
+	}
+	c := store.Cluster{ID: in.ID, Name: name, ConsentText: consent}
 	seen := map[string]bool{}
 	for i, n := range in.Nodes {
 		field := fmt.Sprintf("nodes.%d.", i)

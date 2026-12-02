@@ -147,6 +147,93 @@ func (s *Store) SetAdmin(ctx context.Context, userID int64, admin bool) error {
 	return affected(s.db.ExecContext(ctx, `UPDATE users SET admin = ? WHERE id = ?`, admin, userID))
 }
 
+// ListUsers returns all hub users ordered by name.
+func (s *Store) ListUsers(ctx context.Context) ([]User, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+userCols+` FROM users ORDER BY username`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []User
+	for rows.Next() {
+		var u User
+		var created int64
+		if err := rows.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Admin, &created, &u.OIDCIssuer, &u.OIDCSubject); err != nil {
+			return nil, err
+		}
+		u.CreatedAt = fromDB(created)
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+// SetPassword replaces a user's password hash (” removes password sign-in) and ends the user's
+// sessions except keep (the session that made the change, or ”).
+func (s *Store) SetPassword(ctx context.Context, userID int64, passwordHash, keep string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := affected(tx.ExecContext(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, passwordHash, userID)); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = ? AND id_hash != ?`, userID, keep); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// SetAdminChecked sets a user's admin flag, refusing (ErrLastAdmin) to take it from the last admin.
+func (s *Store) SetAdminChecked(ctx context.Context, userID int64, admin bool) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if !admin {
+		if err := lastAdminCheck(ctx, tx, userID); err != nil {
+			return err
+		}
+	}
+	if err := affected(tx.ExecContext(ctx, `UPDATE users SET admin = ? WHERE id = ?`, admin, userID)); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// DeleteUser removes a user with their sessions and cluster logins, refusing (ErrLastAdmin) to
+// remove the last admin.
+func (s *Store) DeleteUser(ctx context.Context, userID int64) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := lastAdminCheck(ctx, tx, userID); err != nil {
+		return err
+	}
+	if err := affected(tx.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, userID)); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// lastAdminCheck returns ErrLastAdmin if userID is the only admin.
+func lastAdminCheck(ctx context.Context, tx *sql.Tx, userID int64) error {
+	var others, self int
+	if err := tx.QueryRowContext(ctx, `SELECT
+		COALESCE(SUM(CASE WHEN id != ? THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN id = ? THEN 1 ELSE 0 END), 0)
+		FROM users WHERE admin = 1`, userID, userID).Scan(&others, &self); err != nil {
+		return err
+	}
+	if self == 1 && others == 0 {
+		return ErrLastAdmin
+	}
+	return nil
+}
+
 func affected(res sql.Result, err error) error {
 	if err != nil {
 		return err
