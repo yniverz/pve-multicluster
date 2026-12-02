@@ -5,6 +5,14 @@
 set -eu
 cd "$(dirname "$0")/.."
 out=THIRD_PARTY_NOTICES_GO.md
+# Some modules are linked only on some platforms (e.g. by the SQLite driver on macOS): the notices
+# cover every platform a release is built for, so the file is the same wherever it is generated.
+targets="linux/amd64 linux/arm64 darwin/amd64 darwin/arm64"
+deps() {
+	for t in $targets; do
+		GOOS=${t%/*} GOARCH=${t#*/} go list -deps -f "$1" ./cmd/pve-multicluster
+	done | sort -u
+}
 {
 	echo "# Third-party notices: Go modules"
 	echo
@@ -28,7 +36,7 @@ out=THIRD_PARTY_NOTICES_GO.md
 		echo '````'
 	fi
 	# Module root files, then licence files in linked packages below the root (vendored code).
-	go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}' ./cmd/pve-multicluster | sort -u |
+	deps '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}' |
 		while read -r path version dir; do
 			echo
 			echo "## $path $version"
@@ -42,7 +50,7 @@ out=THIRD_PARTY_NOTICES_GO.md
 				echo '````'
 			done
 		done
-	go list -deps -f '{{with .Module}}{{if not .Main}}{{.Dir}}{{end}}{{end}} {{.Dir}}' ./cmd/pve-multicluster | sort -u |
+	deps '{{with .Module}}{{if not .Main}}{{.Dir}}{{end}}{{end}} {{.Dir}}' |
 		while read -r mod pkg; do
 			[ -n "$mod" ] && [ "$pkg" != "$mod" ] || continue
 			for f in "$pkg"/LICENSE*; do
