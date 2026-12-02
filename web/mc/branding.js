@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Branding (D2, override O10): the header says "PVE Multicluster" where the stock UI shows the
+// Proxmox logo, and the active datacenter's PVE version where it shows its own version. No
+// Proxmox logo is used anywhere.
+(function () {
+
+    const MC = window.MC;
+
+    MC.PRODUCT = 'PVE Multicluster';
+
+    MC.installBranding = function () {
+        Ext.define(null, {
+            override: 'PVE.Workspace',
+            title: MC.PRODUCT,
+        });
+
+        Ext.define(null, {
+            override: 'PVE.StdWorkspace',
+
+            initComponent: function () {
+                this.callParent(arguments);
+                // the header's logo (not rendered yet) becomes the product name
+                let logo = this.down('proxmoxLogoSvg');
+                if (logo) {
+                    let header = logo.ownerCt;
+                    let pos = header.items.indexOf(logo);
+                    header.remove(logo, true);
+                    header.insert(pos, {
+                        xtype: 'component',
+                        itemId: 'mcProduct',
+                        cls: 'mc-product',
+                        html: MC.PRODUCT,
+                    });
+                }
+                // no version until a datacenter reported one (stock: "Virtual Environment")
+                let version = this.query('#versioninfo')[0];
+                if (version) {
+                    version.html = '';
+                }
+            },
+
+            // "PVE <version>" of the active datacenter; the stock "new UI version, reload"
+            // notice does not apply (the bundled UI does not change with a cluster's upgrade)
+            updateVersionInfo: function (versionInfo) {
+                let ui = this.query('#versioninfo')[0];
+                if (!ui) {
+                    return;
+                }
+                if (versionInfo) {
+                    PVE.VersionInfo ??= versionInfo;
+                }
+                let v = PVE.VersionInfo;
+                ui.update(v ? `PVE ${Ext.htmlEncode(v.version)}` : '');
+                ui.updateLayout();
+            },
+        });
+    };
+})();

@@ -494,3 +494,13 @@ func TestEFICertificates(t *testing.T) {
 		t.Fatalf("enroll log: %s", log)
 	}
 }
+
+func TestLocalhostNode(t *testing.T) {
+	e := newEnv(t, Options{})
+	root := e.login("root@pam", RootPassword)
+	a := e.mustOK(e.do("GET", "/nodes/localhost/subscription", root, nil)).dataMap(t)
+	b := e.mustOK(e.do("GET", "/nodes/pve1/subscription", root, nil)).dataMap(t)
+	if a["status"] != b["status"] {
+		t.Fatalf("localhost is not the first node: %v / %v", a, b)
+	}
+}

@@ -163,12 +163,22 @@ func (h *Handler) uiVersion() string {
 	return "bundled-" + pwt
 }
 
+// mcVersion is the cache-busting version of our own files: a hash over all of them.
 func (h *Handler) mcVersion() string {
-	data, err := fs.ReadFile(h.mc, "multicluster.js")
-	if err != nil {
-		return h.version
-	}
-	return sha256Hex(data)[:12]
+	sum := sha256.New()
+	_ = fs.WalkDir(h.mc, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		data, err := fs.ReadFile(h.mc, name)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(sum, "%s %d\n", name, len(data))
+		sum.Write(data)
+		return nil
+	})
+	return hex.EncodeToString(sum.Sum(nil))[:12]
 }
 
 // ConsoleOptions are the values the hub fills into a console page.
@@ -279,6 +289,11 @@ func PageCSP(page []byte, console bool) string {
 		hashes = append(hashes, "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
 	}
 	script := "script-src 'self' 'unsafe-eval'"
+	if !console {
+		// Ext JS detects event support by setting an empty on<event>="" attribute; allowing the
+		// hash of the empty string lets that test run without allowing any handler code
+		script += " 'unsafe-hashes' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='"
+	}
 	if len(hashes) > 0 {
 		script += " " + strings.Join(hashes, " ")
 	}

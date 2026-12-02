@@ -509,6 +509,12 @@ func (s *Server) handle(r *http.Request, authID *string) (any, *int, *apiError) 
 	if !hidden {
 		rt, _, vars = s.rt.match(method, segs, s.major)
 	}
+	// PVE resolves the node name "localhost" to the node that answers (the stock UI uses it,
+	// e.g. /nodes/localhost/subscription); here that is the first node, the one /cluster/status
+	// marks as local
+	if vars["node"] == "localhost" && len(s.st.nodes) > 0 {
+		vars["node"] = s.st.nodes[0].Name
+	}
 
 	c := &ctx{s: s, r: r, method: method, path: apiPath, vars: vars, params: params, lists: lists, upload: up}
 	if rt == nil || !rt.public {

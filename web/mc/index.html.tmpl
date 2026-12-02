@@ -35,7 +35,13 @@
     {{- if .ExtLocale}}
     <script type="text/javascript" src="/pve2/ext6/locale/locale-{{.Lang}}.js?ver=7.0.0"></script>
     {{- end}}
-    <script type="text/javascript" src="/mc/multicluster.js?ver={{.MCVer}}"></script>
+    <script type="text/javascript" src="/mc/lib.js?ver={{.MCVer}}"></script>
+    <script type="text/javascript" src="/mc/core.js?ver={{.MCVer}}"></script>
+    <script type="text/javascript" src="/mc/request.js?ver={{.MCVer}}"></script>
+    <script type="text/javascript" src="/mc/auth.js?ver={{.MCVer}}"></script>
+    <script type="text/javascript" src="/mc/branding.js?ver={{.MCVer}}"></script>
+    <script type="text/javascript" src="/mc/hub.js?ver={{.MCVer}}"></script>
+    <script type="text/javascript" src="/mc/boot.js?ver={{.MCVer}}"></script>
   </head>
   <body>
     <!-- Fields required for history management -->

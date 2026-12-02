@@ -85,7 +85,7 @@ func TestUIFiles(t *testing.T) {
 		{"/pve2/ext6/ext-all.js", 200, "text/javascript"},
 		{"/novnc/app.js", 200, "text/javascript"},
 		{"/favicon.ico", 200, "image/svg+xml"},
-		{"/mc/multicluster.js", 200, "text/javascript"},
+		{"/mc/boot.js", 200, "text/javascript"},
 		{"/mc/licenses/pve-manager", 200, ""},
 		// never served: logos (D2), templates, our template, unknown and traversal paths
 		{"/pve2/images/proxmox_logo.png", 404, ""},
@@ -142,7 +142,7 @@ func TestUIIndex(t *testing.T) {
 		`src="/mc/setup.js`,
 		`src="/proxmoxlib.js?ver=`,
 		`src="/pve2/js/pvemanagerlib.js?ver=`,
-		`src="/mc/multicluster.js?ver=`,
+		`src="/mc/boot.js?ver=`,
 		`media="(prefers-color-scheme: dark)" href="/pwt/themes/theme-proxmox-dark.css`,
 		`data-uiversion="bundled-v5.2.23-t1"`,
 	} {
@@ -154,7 +154,7 @@ func TestUIIndex(t *testing.T) {
 		t.Error("index links a missing Ext JS locale")
 	}
 	csp := r.header.Get("Content-Security-Policy")
-	if !strings.Contains(csp, "script-src 'self' 'unsafe-eval';") || !strings.Contains(csp, "frame-ancestors 'none'") {
+	if !strings.Contains(csp, "script-src 'self' 'unsafe-eval' 'unsafe-hashes' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=';") || !strings.Contains(csp, "frame-ancestors 'none'") {
 		t.Errorf("index CSP: %q", csp)
 	}
 	if strings.Contains(body, "<script>") || strings.Contains(body, "<script type=\"text/javascript\">") {

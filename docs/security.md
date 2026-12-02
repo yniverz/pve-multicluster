@@ -51,7 +51,7 @@ from a request that also carries the shared secret.
 
 | # | Topic | Status |
 |---|---|---|
-| B1 | Index and console pages: CSP `script-src 'self' 'unsafe-eval'` plus hashes of the console pages' inline scripts. Ext JS compiles templates with `new Function`, hence `unsafe-eval`; no inline scripts in our index | open: Phase 5 review |
+| B1 | Index and console pages: CSP `script-src 'self' 'unsafe-eval'` plus hashes of the console pages' inline scripts. Ext JS compiles templates with `new Function`, hence `unsafe-eval`; no inline scripts in our index. The index also allows `'unsafe-hashes'` with the hash of the empty string: Ext JS's event feature detection sets `on<event>=""` attributes (no code can match that hash) | open: Phase 5 review |
 | B2 | Console pages are frameable by the hub itself (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`); everything else `DENY` | open: Phase 5 review |
 | B3 | Upstream files are verified against `upstream/manifest.sha256` at every hub start; the hub refuses to start on any difference | fixed (test `TestUIRejectsChangedUpstream`) |
 

@@ -16,7 +16,11 @@ package main
 
 import (
 	"bufio"
+	"crypto/sha256"
 	"crypto/tls"
+	"crypto/x509"
+	"encoding/hex"
+	"encoding/pem"
 	"errors"
 	"flag"
 	"fmt"
@@ -25,6 +29,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -68,6 +73,7 @@ func run(args []string) error {
 	seed := fs.Int64("seed", 1, "seed for generated data")
 	verbose := fs.Bool("v", false, "log every request")
 	oidcAddr := fs.String("oidc", "", "also serve a fake OpenID provider on this address (plain HTTP), e.g. 127.0.0.1:18090")
+	certFile := fs.String("cert-file", "", "keep the self-signed certificate (PEM, certificate and key) in this file, so a restart keeps the fingerprint")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -108,7 +114,7 @@ func run(args []string) error {
 	scheme := "http"
 	if *useTLS {
 		host, _, _ := net.SplitHostPort(*listen)
-		cert, fp, err := mock.SelfSignedCert([]string{host})
+		cert, fp, err := loadOrCreateCert(*certFile, host)
 		if err != nil {
 			return err
 		}
@@ -172,4 +178,36 @@ func logRequests(h http.Handler) http.Handler {
 		}
 		log.Printf("%s %s %s %s", r.Method, r.URL.RequestURI(), status, time.Since(start).Round(time.Millisecond))
 	})
+}
+
+// loadOrCreateCert returns the mock's certificate: from file when it exists, else a new
+// self-signed one (saved to file when a file is named).
+func loadOrCreateCert(file, host string) (tls.Certificate, string, error) {
+	if file != "" {
+		if cert, err := tls.LoadX509KeyPair(file, file); err == nil {
+			sum := sha256.Sum256(cert.Certificate[0])
+			return cert, fingerprint(sum[:]), nil
+		}
+	}
+	cert, fp, err := mock.SelfSignedCert([]string{host})
+	if err != nil || file == "" {
+		return cert, fp, err
+	}
+	key, err := x509.MarshalPKCS8PrivateKey(cert.PrivateKey)
+	if err != nil {
+		return cert, fp, err
+	}
+	out := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Certificate[0]})
+	out = append(out, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: key})...)
+	return cert, fp, os.WriteFile(file, out, 0o600)
+}
+
+// fingerprint formats a SHA-256 sum as PVE shows fingerprints (AA:BB:…).
+func fingerprint(sum []byte) string {
+	h := strings.ToUpper(hex.EncodeToString(sum))
+	parts := make([]string, 0, len(h)/2)
+	for i := 0; i < len(h); i += 2 {
+		parts = append(parts, h[i:i+2])
+	}
+	return strings.Join(parts, ":")
 }

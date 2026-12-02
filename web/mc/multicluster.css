@@ -1,1 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The product name in the header, where the stock UI shows the Proxmox logo (D2). */
+.mc-product {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 35px;
+    padding: 0 5px 0 2px;
+    white-space: nowrap;
+}
