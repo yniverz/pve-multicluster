@@ -20,9 +20,9 @@
         c.userName = info.username;
         c.cap = info.cap;
         c.clusterName = info.clustername || undefined;
-        if (info.nodename) {
-            c.nodeName = info.nodename;
-        }
+        // without Sys.Audit the node's name is not readable; "localhost" names the node that
+        // answers, which is what the stock UI's node name means
+        c.nodeName = info.nodename || 'localhost';
     };
 
     MC.installAuth = function () {
@@ -47,8 +47,8 @@
             if (data.ticket && !data.LoggedOut) {
                 c.loggedIn = true;
             }
-            if (data.nodename) {
-                c.nodeName = data.nodename;
+            if (data.ticket && !data.LoggedOut) {
+                c.nodeName = data.nodename || c.nodeName || 'localhost';
             }
         };
 

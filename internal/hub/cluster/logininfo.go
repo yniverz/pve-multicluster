@@ -19,8 +19,10 @@ type LoginInfo struct {
 	Cap         json.RawMessage `json:"cap"`
 	ClusterName string          `json:"clustername"`
 	// NodeName is the node the hub talks to (the stock UI's Proxmox.NodeName: the node that
-	// serves the page); '' when it could not be read.
+	// serves the page); '' when it could not be read (GET /cluster/status needs Sys.Audit).
 	NodeName string `json:"nodename"`
+	// nodeTried: the node name was asked for (and may be unreadable for this user)
+	nodeTried bool
 }
 
 // setLoginInfo stores the info; a missing node name keeps the one known before (renewals do not
@@ -31,7 +33,7 @@ func (m *Manager) setLoginInfo(userID int64, clusterID string, info LoginInfo) {
 	}
 	m.infoMu.Lock()
 	if old, ok := m.info[credKey{userID, clusterID}]; ok && info.NodeName == "" {
-		info.NodeName = old.NodeName
+		info.NodeName, info.nodeTried = old.NodeName, old.nodeTried
 	}
 	m.info[credKey{userID, clusterID}] = info
 	m.infoMu.Unlock()
@@ -48,7 +50,7 @@ func (m *Manager) localNode(ctx context.Context, client *pve.Client, auth pve.Au
 		Local json.RawMessage `json:"local"`
 	}
 	if err := client.Call(ctx, http.MethodGet, "/cluster/status", nil, auth, &status); err != nil {
-		m.log.Warn("reading the local node name", "err", err)
+		m.log.Info("local node name not readable", "err", err)
 		return ""
 	}
 	for _, e := range status {
@@ -80,7 +82,7 @@ func (m *Manager) LoginInfo(ctx context.Context, userID int64, clusterID string)
 	if err != nil {
 		return LoginInfo{}, err
 	}
-	if i, ok := m.cachedLoginInfo(userID, clusterID); ok && i.Username == c.PVEUser && i.NodeName != "" {
+	if i, ok := m.cachedLoginInfo(userID, clusterID); ok && i.Username == c.PVEUser && (i.NodeName != "" || i.nodeTried) {
 		return i, nil
 	}
 	client, ok := m.Client(clusterID)
@@ -96,8 +98,8 @@ func (m *Manager) LoginInfo(ctx context.Context, userID int64, clusterID string)
 	if !ok {
 		info = LoginInfo{Username: c.PVEUser}
 	}
-	if info.NodeName == "" {
-		info.NodeName = m.localNode(ctx, client, c.Auth)
+	if info.NodeName == "" && !info.nodeTried {
+		info.NodeName, info.nodeTried = m.localNode(ctx, client, c.Auth), true
 	}
 	m.setLoginInfo(userID, clusterID, info)
 	info, _ = m.cachedLoginInfo(userID, clusterID)

@@ -63,6 +63,17 @@ export function pveLoginWindow(page: Page) {
 export async function pveLogin(page: Page, user = MOCK.root.user, pass = MOCK.root.pass) {
 	const win = pveLoginWindow(page);
 	await expect(win).toBeVisible();
+	// the stock realm picker remembers the last realm (maybe an OpenID one without a password)
+	await expect
+		.poll(() =>
+			page.evaluate((realm) => {
+				const box = (window as any).Ext.ComponentQuery.query('pmxRealmComboBox')[0];
+				if (!box || !box.getStore().getById(realm)) return false;
+				box.setValue(realm);
+				return true;
+			}, user.split('@')[1]),
+		)
+		.toBeTruthy();
 	await win.locator('input[name=username]').fill(user);
 	await win.locator('input[name=password]').fill(pass);
 	await win.getByRole('button', { name: 'Login' }).click();
