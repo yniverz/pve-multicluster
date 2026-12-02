@@ -47,9 +47,10 @@
                     return;
                 }
                 if (versionInfo) {
-                    PVE.VersionInfo ??= versionInfo;
+                    PVE.VersionInfo ??= versionInfo; // of the context cluster
                 }
-                let v = PVE.VersionInfo;
+                let active = MC.get(MC.activeId);
+                let v = active && active.versionInfo;
                 ui.update(v ? `PVE ${Ext.htmlEncode(v.version)}` : '');
                 ui.updateLayout();
             },

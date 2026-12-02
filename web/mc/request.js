@@ -7,9 +7,26 @@
     const L = window.MCLib;
     const origin = window.location.origin;
 
-    // The cluster of a request: explicit (options.mcCluster), else the context cluster.
+    // The cluster of a request (plan, request attribution): explicit (options.mcCluster), the
+    // component it reports to (waitMsgTarget), the context (proxy, component, handler, modal
+    // window), else the active datacenter, noted as a fallback.
     MC.clusterOfRequest = function (options) {
-        return (options && options.mcCluster) || MC.currentId();
+        if (options && options.mcCluster) {
+            return MC.resolve(options.mcCluster);
+        }
+        let target = options && options.waitMsgTarget;
+        if (target && target.isComponent) {
+            let id = MC.clusterOfComponent(target, true);
+            if (id) {
+                return id;
+            }
+        }
+        let id = MC.contextId();
+        if (id) {
+            return MC.resolve(id);
+        }
+        MC.noteFallback('request', options && options.url);
+        return MC.activeId;
     };
 
     MC.installRequestLayer = function () {
@@ -78,7 +95,7 @@
         let xhrHeader = XMLHttpRequest.prototype.setRequestHeader;
         XMLHttpRequest.prototype.open = function (method, url, ...rest) {
             if (typeof url === 'string' && L.apiPath(url, origin) !== null) {
-                url = L.rewriteApiUrl(url, MC.currentId(), origin);
+                url = L.rewriteApiUrl(url, MC.clusterOfRequest(null), origin);
             }
             this.$mcHub = typeof url === 'string' && (url.startsWith('/c/') || url.startsWith('/hub/'));
             this.$mcCsrf = false;
@@ -133,13 +150,14 @@
         });
     };
 
-    // The cluster of a component (Phase 2 stamps components; until then the context cluster).
-    MC.clusterOfComponent = function (comp) {
+    // The cluster of a component (stamped at construction, else its owner's); with orNull no
+    // fallback to the context.
+    MC.clusterOfComponent = function (comp, orNull) {
         for (let c = comp; c; c = c.getRefOwner ? c.getRefOwner() : null) {
             if (c.mcCluster) {
-                return c.mcCluster;
+                return MC.resolve(c.mcCluster);
             }
         }
-        return MC.currentId();
+        return orNull ? null : MC.currentId();
     };
 })();

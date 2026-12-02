@@ -13,7 +13,7 @@ import (
 
 // ErrorHeader names the hub's error code on a hub-generated answer under /c/<cluster>/api2/…, so
 // the override layer can tell "log in to this cluster" from a PVE error with the same status.
-const ErrorHeader = "X-PVEMC-Error"
+const ErrorHeader = httpx.ErrorHeader
 
 // WriteData answers in PVE's format: /api2/extjs → {"success":1,"data":…}, otherwise {"data":…}.
 func WriteData(w http.ResponseWriter, format string, data any) {

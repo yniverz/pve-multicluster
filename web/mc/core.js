@@ -34,6 +34,23 @@
             this.view = view;
         }
 
+        // This cluster's PVE.data.ResourceStore: an instance of the stock singleton's class with
+        // its own proxy, polling this cluster's /cluster/resources (created on first use).
+        resourceStore() {
+            if (!this.$resourceStore) {
+                this.$resourceStore = MC.withCluster(this.id, () => MC.newResourceStore(this.id));
+            }
+            return this.$resourceStore;
+        }
+
+        // This cluster's PVE.UIOptions (cluster options, tag settings).
+        uiOptions() {
+            if (!this.$uiOptions) {
+                this.$uiOptions = MC.newUIOptions(this.id);
+            }
+            return this.$uiOptions;
+        }
+
         // every category of PVE's capability summary (compute_api_permission, 9.3), empty
         emptyCap() {
             return { vms: {}, storage: {}, access: {}, nodes: {}, dc: {}, sdn: {}, mapping: {} };
@@ -45,14 +62,57 @@
     MC.activeId = null;
     MC.ctxStack = [];
 
+    // The dynamic cluster of global components (workspace, header, user menu): whatever
+    // datacenter is active when their code runs.
+    MC.ACTIVE = '@active';
+
+    // Visible modal windows (latest last). While a modal window of a cluster is open, code
+    // without a context (await continuations, timers) belongs to it: the tree cannot change
+    // selection under a modal window.
+    MC.modal = [];
+
     MC.get = (id) => MC.clusters.get(id);
 
-    // The cluster of the code running now.
-    MC.currentId = function () {
+    MC.resolve = (id) => (id === MC.ACTIVE ? MC.activeId : id);
+
+    // The context of the code running now, without the active-cluster fallback: the dispatch
+    // context (raw, may be MC.ACTIVE), else the cluster of the topmost modal window, else null.
+    MC.contextId = function () {
         let n = MC.ctxStack.length;
-        return n ? MC.ctxStack[n - 1] : MC.activeId;
+        if (n) {
+            return MC.ctxStack[n - 1];
+        }
+        for (let i = MC.modal.length - 1; i >= 0; i--) {
+            let id = MC.modal[i].mcCluster;
+            if (id && id !== MC.ACTIVE) {
+                return id;
+            }
+        }
+        return null;
+    };
+
+    // The cluster of the code running now: the context, else the active cluster (rule 5).
+    MC.currentId = function () {
+        let id = MC.contextId();
+        return id ? MC.resolve(id) : MC.activeId;
     };
     MC.current = () => MC.clusters.get(MC.currentId());
+
+    // Attribution fallbacks (rule 5): requests and components that got the active cluster only
+    // because nothing else said which cluster they belong to. Tests require none; with ?debug=1
+    // each one is logged.
+    MC.fallbacks = [];
+    MC.noteFallback = function (what, detail) {
+        if (MC.clusters.size < 2) {
+            return; // one datacenter: nothing to confuse
+        }
+        if (MC.fallbacks.length < 500) {
+            MC.fallbacks.push({ what, detail, cluster: MC.activeId });
+        }
+        if (MC.debug) {
+            console.debug(`MC fallback (${what}) to ${MC.activeId}:`, detail);
+        }
+    };
 
     // Run fn in the context of a cluster (synchronously; the context is restored afterwards).
     MC.withCluster = function (id, fn, scope, args) {
@@ -81,11 +141,24 @@
         return wrapped;
     };
 
+    // Listeners called when the active datacenter changes: fn(newId, oldId).
+    MC.activeListeners = [];
+
     MC.setActive = function (id) {
         if (!MC.clusters.has(id)) {
             throw new Error(`unknown datacenter ${id}`);
         }
+        let old = MC.activeId;
         MC.activeId = id;
+        if (old !== id) {
+            for (const fn of MC.activeListeners) {
+                try {
+                    fn(id, old);
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+        }
     };
 
     // Per-cluster globals: getters/setters on the stock namespaces. Values written while no
@@ -113,6 +186,28 @@
         contextProperty(Proxmox, 'NodeName', 'nodeName', '');
         contextProperty(PVE, 'ClusterName', 'clusterName', undefined);
         contextProperty(PVE, 'VersionInfo', 'versionInfo', undefined);
+        contextProperty(PVE, 'curSelectedNode', 'selectedNode', undefined);
+        // the singletons become per-cluster instances; without a cluster (page start) the stock
+        // instances answer
+        MC.stock = { resourceStore: PVE.data.ResourceStore, uiOptions: PVE.UIOptions };
+        Object.defineProperty(PVE.data, 'ResourceStore', {
+            configurable: true,
+            enumerable: true,
+            get: () => {
+                let c = MC.current();
+                return c ? c.resourceStore() : MC.stock.resourceStore;
+            },
+            set: () => {},
+        });
+        Object.defineProperty(PVE, 'UIOptions', {
+            configurable: true,
+            enumerable: true,
+            get: () => {
+                let c = MC.current();
+                return c ? c.uiOptions() : MC.stock.uiOptions;
+            },
+            set: () => {},
+        });
         // never a PVE CSRF token in the browser: the hub adds it (hard rule 6)
         Object.defineProperty(Proxmox, 'CSRFPreventionToken', {
             configurable: true,
@@ -140,7 +235,10 @@
                     let c = MC.current();
                     if (c) {
                         c.cap = value;
-                        this.fireEvent('statechange', this, name, this.get('GuiCap'));
+                        // listeners (Create VM/CT, …) show the active datacenter's caps
+                        if (c.id === MC.activeId) {
+                            this.fireEvent('statechange', this, name, this.get('GuiCap'));
+                        }
                     }
                     return;
                 }
@@ -157,6 +255,55 @@
                 this.callParent(arguments);
             },
         });
+    };
+
+    // A resource store of one cluster. The stock constructor (re)defines the PVEResources and
+    // PVETree models; they exist already and stay as they are.
+    MC.newResourceStore = function (id) {
+        let cls = MC.stock.resourceStore.self;
+        let define = Ext.define;
+        Ext.define = function (name) {
+            if (name === 'PVEResources' || name === 'PVETree') {
+                return Ext.ClassManager.get(name);
+            }
+            return define.apply(this, arguments);
+        };
+        let store;
+        try {
+            store = new cls({ proxy: { type: 'proxmox', url: '/api2/json/cluster/resources' } });
+        } finally {
+            Ext.define = define;
+        }
+        store.mcCluster = id;
+        store.getProxy().mcCluster = id;
+        return store;
+    };
+
+    // UI options of one cluster: an instance of the stock singleton's class with its own state
+    // (the class keeps its defaults on the prototype). The tag style applies per datacenter.
+    MC.newUIOptions = function (id) {
+        let o = new MC.stock.uiOptions.self();
+        o.mcCluster = id;
+        o.options = { 'allowed-tags': [] };
+        o.tagList = [];
+        o.tagOverrides = {};
+        o.serverTimeOffset = 0;
+        o.tagStyle = undefined;
+        o.updateTagSettings = function (style) {
+            o.tagStyle = style;
+            o.updateTagOverrides(o.parseTagOverrides(style?.['color-map'] ?? ''));
+            Ext.ComponentQuery.query('vmselector').forEach((component) => {
+                if (MC.resolve(component.mcCluster) === id) {
+                    component.setUserCls(o.tagStyleClass(style, true));
+                }
+            });
+        };
+        o.updateTagOverrides = function (colors) {
+            let sp = Ext.state.Manager.getProvider();
+            let browserColors = o.parseTagOverrides(sp.get('colors', ''));
+            o.tagOverrides = Ext.apply({}, browserColors, colors);
+        };
+        return o;
     };
 
     // Debug output, only with ?debug=1 (the stock debug switch).

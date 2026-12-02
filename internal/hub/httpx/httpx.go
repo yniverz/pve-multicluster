@@ -57,6 +57,9 @@ func WriteData(w http.ResponseWriter, v any) {
 	}{v})
 }
 
+// ErrorHeader carries the hub's error code on every hub error answer.
+const ErrorHeader = "X-PVEMC-Error"
+
 // WriteError writes err as the error envelope. Errors that are not *Error
 // are logged and reported as 500 without detail.
 func WriteError(w http.ResponseWriter, err error) {
@@ -65,6 +68,9 @@ func WriteError(w http.ResponseWriter, err error) {
 		slog.Error("internal error", "err", err)
 		e = ErrInternal
 	}
+	// the code also as a header, the same as on hub errors under /c/<cluster>/api2/ (the browser
+	// tells "hub session lost" from "this cluster's login is gone" by it)
+	w.Header().Set(ErrorHeader, e.Code)
 	writeJSON(w, e.Status, struct {
 		Error *Error `json:"error"`
 	}{e})

@@ -75,6 +75,8 @@
             initComponent: function () {
                 let c = MC.current();
                 this.mcCluster = c && c.id;
+                // with several datacenters, logging in to one is optional
+                this.closable = MC.clusters.size > 1;
                 this.title = Ext.String.format(gettext('{0} Login'), 'PVE Multicluster');
                 if (c) {
                     this.title += ` - ${Ext.htmlEncode(c.name)}`;
@@ -84,8 +86,11 @@
         });
 
         // A request without a hub session (expired, signed out elsewhere) shows the hub login.
+        // Every hub error names its code; a cluster's lost login (pve_login_required, …) is
+        // handled per cluster by the workspace.
         Ext.Ajax.on('requestexception', function (conn, response) {
-            if (response && response.status === 401 && !response.getResponseHeader?.('X-PVEMC-Error')) {
+            let code = response && response.getResponseHeader?.('X-PVEMC-Error');
+            if (response && response.status === 401 && (!code || code === 'unauthorized')) {
                 MC.hubSessionLost();
             }
         });

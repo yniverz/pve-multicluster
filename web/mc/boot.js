@@ -9,9 +9,12 @@
 
     MC.installGlobals();
     MC.installCapState();
+    MC.installContext();
     MC.installRequestLayer();
     MC.installAuth();
     MC.installBranding();
+    MC.defineTree();
+    MC.installWorkspace();
     MC.defineHubWindows();
 
     // The user menu gets "Sign out of hub" below the stock "Logout" (which logs out of the
@@ -92,7 +95,8 @@
         } else if (openid && openid.deeplink) {
             Ext.History.add(openid.deeplink);
         }
-        MC.workspace = Ext.create('PVE.StdWorkspace');
+        // the workspace and its header belong to whichever datacenter is active
+        MC.workspace = MC.withCluster(MC.ACTIVE, () => Ext.create('PVE.StdWorkspace'));
     };
 
     Ext.onReady(() => {
