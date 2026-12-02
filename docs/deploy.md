@@ -12,7 +12,14 @@ python3 -I scripts/upstream-fetch.py
 CGO_ENABLED=0 go build -tags embedui -trimpath -ldflags "-s -w -X main.version=1.0.0" -o pve-multicluster ./cmd/pve-multicluster
 ```
 
-or the container image (the build fetches and verifies the upstream files itself):
+or take the published container image (linux/amd64 and linux/arm64, built for every release by
+`.github/workflows/release-image.yml`):
+
+```bash
+docker pull ghcr.io/yniverz/pve-multicluster:latest
+```
+
+or build the image yourself (the build fetches and verifies the upstream files itself):
 
 ```bash
 docker build -t pve-multicluster --build-arg VERSION=1.0.0 .

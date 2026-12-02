@@ -45,8 +45,8 @@ Datacenters, hub users and settings are managed in **User menu → Hub Administr
 
 ## Deploy
 
-One binary with the UI embedded (`go build -tags embedui`) or the container image (`Dockerfile`,
-`deploy/compose.yaml` with a reverse proxy). Read `docs/deploy.md` (TLS, `--public-url`, reverse
+One binary with the UI embedded (release archives, or `go build -tags embedui`) or the container
+image `ghcr.io/yniverz/pve-multicluster` (`deploy/compose.yaml` with a reverse proxy). Read `docs/deploy.md` (TLS, `--public-url`, reverse
 proxy requirements, backups and upgrades). New Proxmox VE releases: `docs/upstream-update.md`.
 
 ## Licence and disclaimer

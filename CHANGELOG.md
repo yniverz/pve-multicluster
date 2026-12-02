@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Container image published for every release: `ghcr.io/yniverz/pve-multicluster:<version>` and
+  `:latest` (linux/amd64, linux/arm64); v0.1.0 was published afterwards from its tag.
+
 ## v0.1.0 (2026-12-02)
 
 First release. The stock Proxmox VE 9.3.1 web interface for several clusters at once, served by
@@ -35,5 +40,4 @@ one binary (the hub).
   later show PVE's "not implemented" error (checked against a 9.1 imitation: CPU Types, APT
   history).
 - SPICE connects the client directly to the node (port 3128), as stock does.
-- Node failover was tested with mock clusters; the container image is built by CI but not
-  published to a registry.
+- Node failover was tested with mock clusters.
