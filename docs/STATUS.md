@@ -132,7 +132,7 @@ Done:
       by its full 10-minute timeout did not reproduce in 4 repeated walks and 5 suite runs; runs now
       keep traces per run with `--output test-results/run<N>`)
 
-## Phase 6: packaging and release — done (repository private, no release yet)
+## Phase 6: packaging and release — done (repository public, no release tag yet)
 
 - [x] Single binary with the UI embedded (`go build -tags embedui`, static with `CGO_ENABLED=0`;
       checked: index, stock files and ours served without any file directory)
@@ -152,8 +152,8 @@ Done:
       GitHub (2026-12-02; the first run found platform-dependent Go notices, fixed)
 - [x] GitHub repository `yniverz/pve-multicluster` created **private** with the owner's go-ahead
       (2026-12-02), history checked for private data first
-- [ ] Make it public and tag a first release (owner's decision): the source link (`--source-url`)
-      and the AGPL source offer need a public repository or the source archive with the release
+- [x] Repository made public with the owner's go-ahead (2026-12-02); the hub's source link works
+- [ ] First release tag with binaries, image and `scripts/source-bundle.sh` archive (owner's decision)
 
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
 A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed
