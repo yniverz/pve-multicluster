@@ -76,6 +76,9 @@ func New(t testing.TB) *Fake {
 	f.Handle("GET /api2/json/cluster/resources", func(w http.ResponseWriter, r *http.Request) {
 		writeData(w, f.Resources.Load())
 	})
+	f.Handle("GET /api2/json/cluster/status", func(w http.ResponseWriter, r *http.Request) {
+		writeData(w, json.RawMessage(`[{"type":"cluster","name":"lab","nodes":1,"quorate":1},{"type":"node","name":"pve1","local":1,"online":1}]`))
+	})
 	f.Handle("GET /api2/json/cluster/tasks", func(w http.ResponseWriter, r *http.Request) {
 		writeData(w, f.Tasks.Load())
 	})

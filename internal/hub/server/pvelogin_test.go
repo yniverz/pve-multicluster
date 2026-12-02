@@ -96,7 +96,7 @@ func TestStockLoginThroughHub(t *testing.T) {
 	var data map[string]json.RawMessage
 	_ = json.Unmarshal(a.Data, &data)
 	if a.Success == nil || *a.Success != 1 || string(data["username"]) != `"root@pam"` || string(data["clustername"]) != `"lab"` ||
-		!strings.Contains(string(data["cap"]), `"VM.Allocate":1`) || string(data["ticket"]) != `"PVE:hub-held"` {
+		!strings.Contains(string(data["cap"]), `"VM.Allocate":1`) || string(data["ticket"]) != `"PVE:hub-held"` || string(data["nodename"]) != `"pve1"` {
 		t.Fatalf("login: %s", r.body)
 	}
 	if _, ok := data["CSRFPreventionToken"]; ok || strings.Contains(string(r.body), "sig") {
@@ -109,10 +109,11 @@ func TestStockLoginThroughHub(t *testing.T) {
 	var info struct {
 		Username    string
 		ClusterName string
+		NodeName    string
 		Cap         map[string]any
 	}
 	c.do("GET", "/hub/api/clusters/home/login-info", nil).data(t, &info)
-	if info.Username != "root@pam" || info.ClusterName != "lab" || info.Cap["vms"] == nil {
+	if info.Username != "root@pam" || info.ClusterName != "lab" || info.NodeName != "pve1" || info.Cap["vms"] == nil {
 		t.Fatalf("login info: %+v", info)
 	}
 

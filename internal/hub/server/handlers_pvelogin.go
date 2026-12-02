@@ -128,6 +128,7 @@ func (s *Server) handlePVETicket(w http.ResponseWriter, r *http.Request, t proxy
 		"username":    out.Info.Username,
 		"cap":         out.Info.Cap,
 		"clustername": out.Info.ClusterName,
+		"nodename":    out.Info.NodeName,
 		"ticket":      placeholderTicket,
 	})
 }

@@ -100,7 +100,7 @@ func (m *Manager) finishLogin(ctx context.Context, client *pve.Client, userID in
 	if err != nil {
 		return LoginOutcome{}, err
 	}
-	info := LoginInfo{Username: res.Username, Cap: res.Cap, ClusterName: res.ClusterName}
+	info := LoginInfo{Username: res.Username, Cap: res.Cap, ClusterName: res.ClusterName, NodeName: m.localNode(ctx, client, c.Auth)}
 	m.setLoginInfo(userID, clusterID, info)
 	m.refreshVersion(ctx, client, c)
 	info, _ = m.cachedLoginInfo(userID, clusterID)

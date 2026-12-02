@@ -5,6 +5,10 @@ package cluster
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/yniverz/pve-multicluster/internal/hub/pve"
 )
 
 // LoginInfo is what the stock UI keeps from a PVE login answer besides the ticket: the user,
@@ -14,15 +18,45 @@ type LoginInfo struct {
 	Username    string          `json:"username"`
 	Cap         json.RawMessage `json:"cap"`
 	ClusterName string          `json:"clustername"`
+	// NodeName is the node the hub talks to (the stock UI's Proxmox.NodeName: the node that
+	// serves the page); '' when it could not be read.
+	NodeName string `json:"nodename"`
 }
 
+// setLoginInfo stores the info; a missing node name keeps the one known before (renewals do not
+// change it).
 func (m *Manager) setLoginInfo(userID int64, clusterID string, info LoginInfo) {
 	if len(info.Cap) == 0 || string(info.Cap) == "null" {
 		info.Cap = json.RawMessage("{}")
 	}
 	m.infoMu.Lock()
+	if old, ok := m.info[credKey{userID, clusterID}]; ok && info.NodeName == "" {
+		info.NodeName = old.NodeName
+	}
 	m.info[credKey{userID, clusterID}] = info
 	m.infoMu.Unlock()
+}
+
+// localNode reads the name of the node that answers the hub (GET /cluster/status, the entry
+// with local set).
+func (m *Manager) localNode(ctx context.Context, client *pve.Client, auth pve.Auth) string {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	var status []struct {
+		Type  string          `json:"type"`
+		Name  string          `json:"name"`
+		Local json.RawMessage `json:"local"`
+	}
+	if err := client.Call(ctx, http.MethodGet, "/cluster/status", nil, auth, &status); err != nil {
+		m.log.Warn("reading the local node name", "err", err)
+		return ""
+	}
+	for _, e := range status {
+		if e.Type == "node" && (string(e.Local) == "1" || string(e.Local) == "true") {
+			return e.Name
+		}
+	}
+	return ""
 }
 
 func (m *Manager) dropLoginInfo(userID int64, clusterID string) {
@@ -46,16 +80,26 @@ func (m *Manager) LoginInfo(ctx context.Context, userID int64, clusterID string)
 	if err != nil {
 		return LoginInfo{}, err
 	}
-	if i, ok := m.cachedLoginInfo(userID, clusterID); ok && i.Username == c.PVEUser {
+	if i, ok := m.cachedLoginInfo(userID, clusterID); ok && i.Username == c.PVEUser && i.NodeName != "" {
 		return i, nil
 	}
-	if c.Mode == ModeTicket {
-		if _, err := m.renew(ctx, c); err != nil {
+	client, ok := m.Client(clusterID)
+	if !ok {
+		return LoginInfo{}, ErrUnknownCluster
+	}
+	if _, ok := m.cachedLoginInfo(userID, clusterID); !ok && c.Mode == ModeTicket {
+		if c, err = m.renew(ctx, c); err != nil {
 			return LoginInfo{}, err
 		}
-		if i, ok := m.cachedLoginInfo(userID, clusterID); ok {
-			return i, nil
-		}
 	}
-	return LoginInfo{Username: c.PVEUser, Cap: json.RawMessage("{}")}, nil
+	info, ok := m.cachedLoginInfo(userID, clusterID)
+	if !ok {
+		info = LoginInfo{Username: c.PVEUser}
+	}
+	if info.NodeName == "" {
+		info.NodeName = m.localNode(ctx, client, c.Auth)
+	}
+	m.setLoginInfo(userID, clusterID, info)
+	info, _ = m.cachedLoginInfo(userID, clusterID)
+	return info, nil
 }
