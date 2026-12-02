@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.2 (2026-12-02)
 
 - New logo: an orange hub with four clusters around it (favicon, header, README); the product
   name is now spelled "PVE MultiCluster", with an orange M and C in the header.
