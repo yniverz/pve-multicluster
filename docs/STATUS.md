@@ -112,7 +112,7 @@ Done (`web/mc/admin.js`, `internal/hub/server/handlers_admin.go`, e2e `09-admin.
 - [x] Per-datacenter consent text shown by the stock login window (closes the Phase 1 item)
 - [x] Full suite green: 26 e2e tests (two datacenters), Go tests with -race
 
-## Phase 5: hardening — in progress
+## Phase 5: hardening — done
 
 Done:
 - [x] Independent security review of hub and browser layer: six findings, all fixed with tests
@@ -128,9 +128,9 @@ Done:
 - [x] Lost login while a dialog is open (e2e): login window over the dialog, the dialog keeps
       working after the new login
 - [x] Console clean is asserted in every e2e test (`watchErrors`)
-
-Open in Phase 5:
-- [ ] Suite three times in a row without failures, then commit
+- [x] Flake check: 27 e2e tests, five full runs in a row green (an earlier single stall of the walk
+      by its full 10-minute timeout did not reproduce in 4 repeated walks and 5 suite runs; runs now
+      keep traces per run with `--output test-results/run<N>`)
 
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
 A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed
