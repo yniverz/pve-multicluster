@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 (2026-12-02)
 
 - Container image published for every release: `ghcr.io/yniverz/pve-multicluster:<version>` and
   `:latest` (linux/amd64, linux/arm64); v0.1.0 was published afterwards from its tag.

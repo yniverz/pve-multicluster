@@ -158,6 +158,7 @@ Done:
 - [x] Container image `ghcr.io/yniverz/pve-multicluster:0.1.0` / `:latest` (linux/amd64, arm64),
       public, built by `.github/workflows/release-image.yml` (on every version tag; v0.1.0 by a
       manual run from its tag)
+- [x] v0.1.1 (2026-12-02): image `/data` owned by the image user (fresh named volumes work)
 
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
 A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed
