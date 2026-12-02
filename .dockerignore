@@ -1,0 +1,9 @@
+# the image is built from the sources only (the upstream files are fetched and verified in the build)
+.git
+data
+dist
+e2e
+upstream/.cache
+CLAUDE.local.md
+*.db
+*.key

@@ -31,3 +31,7 @@ Go module dependencies of the hub are listed in `THIRD_PARTY_NOTICES_GO.md` (gen
 
 The documentation (GFDL), fonts (OFL) and noVNC images (CC BY-SA 3.0) are separate works distributed
 alongside the program (aggregation); they are served unchanged.
+
+The container image (`Dockerfile`) is based on `gcr.io/distroless/static-debian12` (Debian
+`base-files`, `ca-certificates`, `netbase`, `tzdata`); their licences are in the image under
+`/usr/share/doc/`. The Go modules linked into the binary are listed in `THIRD_PARTY_NOTICES_GO.md`.

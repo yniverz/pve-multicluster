@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Tests, lint, licence notices, upstream hashes, end-to-end tests and the release build.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l cmd internal upstream web)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - name: Go licence notices are current
+        run: sh scripts/go-notices.sh && git diff --exit-code THIRD_PARTY_NOTICES_GO.md
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Unit tests of web/mc/lib.js
+        run: node --test 'web/test/*.test.js'
+
+  upstream:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/cache@v4
+        with:
+          path: upstream/.cache/debs
+          key: upstream-debs-${{ hashFiles('upstream/lock.json') }}
+      # downloads the pinned packages (SHA-256 of the lock) and compares every extracted file with
+      # upstream/manifest.sha256: any difference fails
+      - run: python3 -I scripts/upstream-fetch.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-dist
+          path: upstream/.cache/dist
+          retention-days: 3
+
+  e2e:
+    needs: upstream
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: upstream-dist
+          path: upstream/.cache/dist
+      - name: Verify the upstream files against the manifest
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python3 -I scripts/upstream-fetch.py --check
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npx playwright test
+        working-directory: e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: e2e/test-results
+          retention-days: 7
+
+  build:
+    needs: upstream
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: upstream-dist
+          path: upstream/.cache/dist
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Single binary with the UI embedded
+        run: CGO_ENABLED=0 go build -tags embedui -trimpath -ldflags "-s -w -X main.version=${GITHUB_SHA::12}" -o pve-multicluster ./cmd/pve-multicluster
+      - run: ./pve-multicluster --version
+      - name: Container image
+        run: docker build -t pve-multicluster:ci --build-arg VERSION=${GITHUB_SHA::12} .

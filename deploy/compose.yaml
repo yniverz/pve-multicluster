@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# PVE Multicluster behind a reverse proxy that terminates TLS (example). See docs/deploy.md.
+#
+#   docker compose -f deploy/compose.yaml up -d
+#   docker compose -f deploy/compose.yaml logs hub | grep setup_token   # first start: the setup token
+services:
+  hub:
+    image: pve-multicluster:latest
+    build: ..
+    restart: unless-stopped
+    volumes:
+      - hub-data:/data
+    environment:
+      # the URL browsers use; WebAuthn, OpenID realms and hub single sign-on need it
+      PVEMC_PUBLIC_URL: https://pvemc.example.com
+      # TLS ends at the proxy; the hub speaks plain HTTP on the internal network only
+      PVEMC_TLS: "off"
+      PVEMC_LISTEN: ":8080"
+      # the proxy's address range: its X-Forwarded-For names the client (rate limits, audit log)
+      PVEMC_TRUSTED_PROXIES: 172.16.0.0/12
+      # optional hub single sign-on through OpenID Connect
+      # PVEMC_OIDC_ISSUER: https://id.example.com/realms/example
+      # PVEMC_OIDC_CLIENT_ID: pve-multicluster
+      # PVEMC_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc
+    expose:
+      - "8080"
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+volumes:
+  hub-data:
+  caddy-data:

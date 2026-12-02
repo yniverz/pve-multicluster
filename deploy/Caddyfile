@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Example reverse proxy for deploy/compose.yaml. WebSockets (consoles) and large uploads (ISO)
+# pass through; no buffering limits are needed with Caddy's defaults.
+pvemc.example.com {
+	reverse_proxy hub:8080
+}

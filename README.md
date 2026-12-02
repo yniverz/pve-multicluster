@@ -5,7 +5,8 @@ resource tree shows one **Datacenter** root per connected cluster, and everythin
 as if you were logged in to that cluster. A single Go binary (the hub) serves the interface and
 proxies each cluster's API; PVE tickets stay on the hub.
 
-**Status:** early development, not usable yet. See `docs/PLAN.md` and `docs/STATUS.md`.
+**Status:** feature-complete, not yet released. See `docs/STATUS.md`; deployment in
+`docs/deploy.md`.
 
 ## How it works
 
@@ -40,8 +41,13 @@ HTTP, loopback only) and serves `web/mc` from disk.
 Tests: `go test -race ./...`, `node --test 'web/test/*.test.js'`, and in `e2e/` after
 `npm install`: `npx playwright test`.
 
-Adding datacenters from the UI comes with the hub administration (Phase 4); until then use the hub
-API (`POST /hub/api/clusters/probe`, `POST /hub/api/clusters`), as `scripts/dev-setup.sh` does.
+Datacenters, hub users and settings are managed in **User menu → Hub Administration**.
+
+## Deploy
+
+One binary with the UI embedded (`go build -tags embedui`) or the container image (`Dockerfile`,
+`deploy/compose.yaml` with a reverse proxy). Read `docs/deploy.md` (TLS, `--public-url`, reverse
+proxy requirements, backups and upgrades). New Proxmox VE releases: `docs/upstream-update.md`.
 
 ## Licence and disclaimer
 
