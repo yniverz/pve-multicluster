@@ -20,6 +20,8 @@ each cluster's API.
   OpenID Connect or trusted reverse proxy), datacenters and an audit log in a Hub Administration
   window in the stock style.
 
+<img src="docs/images/datacenters.png" width="360" alt="The resource tree with two datacenters, Lab and Branch, each with its nodes pve1, pve2 and pve3 (collapsed) and the pools lab and prod">
+
 ![The resource tree with two Datacenter roots, "Lab" and "Branch"; a VM of the Branch datacenter is open, and the task list below shows tasks of both datacenters with a Datacenter column](docs/images/overview.png)
 
 ![The header search for "web" lists matching VMs and containers from both datacenters, each row with its Datacenter](docs/images/search.png)

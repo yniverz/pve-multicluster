@@ -166,7 +166,7 @@ A second dev hub with the real demo cluster runs from `data/dev-real/` on port 1
 
 ## README refresh (2026-12-03)
 
-- [x] README: pitch and benefits at the top, three screenshots (`docs/images/`, taken from the dev
+- [x] README: pitch and benefits at the top, four screenshots (first a close-up of the tree) (`docs/images/`, taken from the dev
       hub with the two mocks), existing sections kept and reordered
 - [x] Mock fix found by the screenshots: `/cluster/tasks` sent `pid` (and `pstart`) for ended tasks,
       so the stock task list showed every task as running; PVE drops both
