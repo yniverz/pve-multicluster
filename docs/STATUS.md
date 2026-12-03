@@ -163,3 +163,11 @@ Done:
 Dev environment: `sh scripts/dev-restart.sh all` + `sh scripts/dev-setup.sh` (see CLAUDE.md).
 A second dev hub with the real demo cluster runs from `data/dev-real/` on port 18081 when needed
 (currently a ticket login of the PVE test user; see `CLAUDE.local.md`).
+
+## README refresh (2026-12-03)
+
+- [x] README: pitch and benefits at the top, three screenshots (`docs/images/`, taken from the dev
+      hub with the two mocks), existing sections kept and reordered
+- [x] Mock fix found by the screenshots: `/cluster/tasks` sent `pid` (and `pstart`) for ended tasks,
+      so the stock task list showed every task as running; PVE drops both
+      (`RESTEnvironment::active_workers` in libpve-common-perl 9.2.9). Test `clustertasks_test.go`
