@@ -375,8 +375,13 @@ func handleClusterTasks(c *ctx) (any, *apiError) {
 			continue
 		}
 		m := t.statusEntry()
+		// as PVE's active task list (RESTEnvironment::active_workers): no pstart, and no pid once
+		// the task has ended (the stock task lists show a running task by its pid)
+		delete(m, "pstart")
 		m["saved"] = "1"
-		if !t.Done {
+		if t.Done {
+			delete(m, "pid")
+		} else {
 			m["saved"] = "0"
 		}
 		out = append(out, m)
